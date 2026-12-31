@@ -84,7 +84,10 @@ export function mountCinematicAnimation(story: HTMLElement): () => void {
     panel.style.transform='translateY(0px)';
     panel.style.height=`${travel}px`;
     for (const key of slots) L[key]=rel($(key),panel);
-    const tile=portrait?{w:.5*W,h:.32*H}:{w:.183*W,h:.36*H}, cy=.60*H;
+    const tile=portrait?{w:.5*W,h:.32*H}:{w:.183*W,h:.36*H};
+    // Follow the mobile media anchor during the opening reveal.
+    const poster=vid.querySelector<HTMLElement>('.poster');
+    const cy=.60*H+(mobile&&poster ? poster.offsetTop-.44*H : 0);
     clip={t:(cy-tile.h/2)/H*100,b:(H-(cy+tile.h/2))/H*100,l:(W-tile.w)/2/W*100};
     const a=rel($('loadSlot'),stage), b=rel($('heroSlot'),stage);
     tdx=a.x-b.x; tdy=a.y-b.y;
