@@ -1,7 +1,10 @@
+const buildMode = process.env.DEVCREATION_BUILD_MODE;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  output: 'export',
+  ...(buildMode === 'export' ? { output: 'export' } : {}),
+  ...(buildMode === 'standalone' ? { output: 'standalone' } : {}),
   trailingSlash: true,
   images: {
     unoptimized: true,

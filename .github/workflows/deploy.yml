@@ -55,7 +55,8 @@ jobs:
   deploy-to-ec2:
     name: Deploy to AWS EC2
     needs: build-and-test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # The new Hostinger repository deploys through its GitHub App instead of AWS SSH.
+    if: github.repository == 'ashishpimple94/Devcreation-latest' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code

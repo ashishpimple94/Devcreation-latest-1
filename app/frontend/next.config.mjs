@@ -1,10 +1,12 @@
-const isDev = process.env.NODE_ENV === 'development';
+const buildMode = process.env.DEVCREATION_BUILD_MODE;
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // Only apply static export for production builds, never during development
-  ...(isDev ? {} : { output: 'export', trailingSlash: true }),
+  // Hostinger Node.js runs a Next server by default; static export is opt-in.
+  ...(buildMode === 'export' ? { output: 'export' } : {}),
+  ...(buildMode === 'standalone' ? { output: 'standalone' } : {}),
+  trailingSlash: true,
   images: {
     unoptimized: true,
     remotePatterns: [
