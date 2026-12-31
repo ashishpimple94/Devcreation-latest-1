@@ -57,6 +57,8 @@ No manual ZIP upload is required after Git integration is set up. Hostinger's Gi
 
 The original root HTML files are archived under `docs/legacy-static/` for reference. Never deploy them as the website entry point. If opening `devcreation24.in` redirects to `/dev-creation-candles.html`, the domain is still serving the old static site (or a cached redirect). Deploy the Node.js storefront from `app/frontend`, not the repository root as an HTML website. The Next.js server redirects `/dev-creation-candles.html` and `/index.html` to `/`, and `/our-story.html` to `/our-story/`. Verify the live website in a private browser window after deployment.
 
+If the site returns **403 Forbidden**, verify that the website is a Node.js web app and the latest deployment succeeded. Hostinger generates its own `public_html/.htaccess` to route traffic to the deployed Node.js application. The old static HTML `.htaccess` files have been archived in `docs/legacy-static/` and must not be copied into either Node app's `public` folder. They assumed `index.html` existed and could override Hostinger's Node routing. If you see an old static rewrite in the live `.htaccess` after a successful redeployment, back up the file and use Hostinger's Node app deployment controls/support to restore its generated routing. Do not remove working server-managed routing or change DNS/database settings to troubleshoot this error.
+
 Official references:
 - https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/
 - https://www.hostinger.com/support/how-to-deploy-monorepos-with-npm-yarn-or-pnpm-on-hostinger/
