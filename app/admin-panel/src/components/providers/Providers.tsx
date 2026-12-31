@@ -5,6 +5,7 @@ import { ToastProvider } from '@/components/ui/Toast';
 import { useAuthStore } from '@/store/authStore';
 import { useNotificationStore } from '@/store/notificationStore';
 import { useSocket } from '@/hooks/useSocket';
+import { getApiUrl } from '@/lib/api';
 
 /** Bootstraps auth session + notifications and keeps the socket alive. */
 function Bootstrap({ children }: { children: React.ReactNode }) {
@@ -15,7 +16,7 @@ function Bootstrap({ children }: { children: React.ReactNode }) {
   // Restore session & pre-warm backend to eliminate cold starts.
   useEffect(() => {
     void init();
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://lightseagreen-donkey-692988.hostingersite.com/api';
+    const apiUrl = getApiUrl();
     fetch(`${apiUrl}/health`, { method: 'GET' }).catch(() => {});
   }, [init]);
 

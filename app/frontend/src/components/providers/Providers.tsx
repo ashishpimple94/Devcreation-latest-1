@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useCartStore } from '@/store/cartStore';
 import { useNotificationStore } from '@/store/notificationStore';
 import { useSocket } from '@/hooks/useSocket';
+import { getApiUrl } from '@/lib/api';
 
 /** Bootstraps global state (auth session, cart, notifications) and the socket. */
 function Bootstrap({ children }: { children: React.ReactNode }) {
@@ -17,7 +18,7 @@ function Bootstrap({ children }: { children: React.ReactNode }) {
   // Restore the session on first load & pre-warm backend to eliminate cold starts.
   useEffect(() => {
     void init();
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://lightseagreen-donkey-692988.hostingersite.com/api';
+    const apiUrl = getApiUrl();
     fetch(`${apiUrl}/health`, { method: 'GET' }).catch(() => {});
   }, [init]);
 

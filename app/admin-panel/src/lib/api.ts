@@ -4,27 +4,27 @@ const CLOUD_API_URL = 'https://lightseagreen-donkey-692988.hostingersite.com/api
 
 /**
  * Dynamically resolves the API endpoint URL for the admin panel:
- * - On production/cloud domains (login.devcreation24.in / hostingersite.com) -> points to live cloud API.
+ * - On production/cloud domains -> use the deployment environment's API URL.
  * - On LAN IP (e.g. 192.168.x.x from mobile device) -> points to dev PC's port 4000.
  * - On localhost -> uses configured environment variable or local backend.
  */
 export function getApiUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
     // 1. Production domain or live deployment (desktop or mobile)
     if (host.includes('devcreation24.in') || host.includes('hostingersite.com') || host.includes('onrender.com')) {
-      return CLOUD_API_URL;
+      return configured || CLOUD_API_URL;
     }
     // 2. Local mobile device testing over LAN IP (e.g. 192.168.1.x)
     if (/^\d+\.\d+\.\d+\.\d+$/.test(host) && host !== '127.0.0.1') {
-      const configured = process.env.NEXT_PUBLIC_API_URL;
       if (!configured || configured.includes('localhost') || configured.includes('127.0.0.1')) {
         return `http://${host}:4000/api`;
       }
       return configured;
     }
   }
-  return process.env.NEXT_PUBLIC_API_URL || CLOUD_API_URL;
+  return configured || CLOUD_API_URL;
 }
 
 const ACCESS_TOKEN_KEY = 'dc_admin_access_token';
