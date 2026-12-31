@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "postinstall": "node scripts/hostinger-postinstall.cjs",
     "build": "npm run build:frontend",
     "build:frontend": "npm --prefix app ci --include=dev --install-strategy=hoisted && npm --prefix app run build --workspace frontend",
     "build:admin": "npm --prefix app ci --include=dev --install-strategy=hoisted && npm --prefix app run build --workspace admin-panel",

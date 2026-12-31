@@ -42,6 +42,10 @@ The previous repository-root default built `app/backend/dist`, causing a missing
 
 The backend no longer runs `tsup` as an npm `postinstall` hook: installing dependencies for the storefront or admin must not build the unrelated backend. Backend deployments must explicitly run their own build command before starting. If hPanel uses `app` rather than `./` or the individual app folder as the root, use `npm run build:frontend` or `npm run build:admin` and paths relative to `app` (`frontend/.next`, `frontend/server.js`, or their admin equivalents). Set `NPM_CONFIG_INCLUDE=dev` in hPanel if installing build dependencies with `NODE_ENV=production`.
 
+### Backend fallback if the Build command dropdown only has None
+
+Use repository root `./`, framework **Other**, runtime Node.js, package manager npm, build command **None**, entry file `app/backend/server.js`, and output directory `app/backend/dist` if the field is available (otherwise leave it blank for source publishing). Set `DEVCREATION_DEPLOY_TARGET=backend` in this backend site's build environment, along with its existing backend environment variables. The repository-root `postinstall` hook then invokes the explicit backend build during npm install. The logs must show `[deploy] Backend deployment target` followed by `CJS Build success`. Do not set that target variable on either Next.js site; their root installation skips the hook. After deployment, check `/api/health` and runtime logs. If hPanel does offer a normal build command, use `npm run build:backend` instead and omit the target variable.
+
 ## Environment variables
 
 Add the existing public API URL to both apps in hPanel before building:
