@@ -139,7 +139,10 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
     product = await productService.getBySlug(params.slug);
     related = await productService.related(params.slug).catch(() => []);
   } catch {
-    product = (FALLBACK_PRODUCTS[params.slug] as Product) || null;
+    // Fallback entries are partial SEO data, not real purchasable Product objects.
+    // Let the client wrapper load the live product when the API isn't reachable
+    // at build time; otherwise prerendering and cart actions receive invalid data.
+    product = null;
   }
 
   // Schema.org Product & BreadcrumbList structured data

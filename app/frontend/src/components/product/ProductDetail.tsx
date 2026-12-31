@@ -27,7 +27,7 @@ export function ProductDetail({ product, related }: { product: Product; related:
       : [{ url: '/assets/Logos/Logo2.png', alt: product.name }]
   ).map((im) => ({ ...im, url: resolveImageUrl(im.url) }));
   const [activeImg, setActiveImg] = useState(0);
-  const [variantSku, setVariantSku] = useState<string | undefined>(product.variants[0]?.sku);
+  const [variantSku, setVariantSku] = useState<string | undefined>(product.variants?.[0]?.sku);
   const [qty, setQty] = useState(1);
   const [adding, setAdding] = useState(false);
   const [buying, setBuying] = useState(false);
@@ -43,7 +43,7 @@ export function ProductDetail({ product, related }: { product: Product; related:
   const { success, error } = useToast();
   const router = useRouter();
 
-  const activeVariant = product.variants.find((v) => v.sku === variantSku);
+  const activeVariant = product.variants?.find((v) => v.sku === variantSku);
   const price = activeVariant?.price ?? product.price;
   const stock = activeVariant?.stock ?? product.stock;
 
