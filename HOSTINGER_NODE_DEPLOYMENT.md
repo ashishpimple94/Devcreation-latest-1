@@ -53,6 +53,10 @@ The API URLs are copied from the project's existing production configuration; ve
 
 No manual ZIP upload is required after Git integration is set up. Hostinger's GitHub integration handles automatic deployment; no duplicate SSH deploy workflow is needed.
 
+## Legacy HTML redirect
+
+The original root HTML files are archived under `docs/legacy-static/` for reference. Never deploy them as the website entry point. If opening `devcreation24.in` redirects to `/dev-creation-candles.html`, the domain is still serving the old static site (or a cached redirect). Deploy the Node.js storefront from `app/frontend`, not the repository root as an HTML website. The Next.js server redirects `/dev-creation-candles.html` and `/index.html` to `/`, and `/our-story.html` to `/our-story/`. Verify the live website in a private browser window after deployment.
+
 Official references:
 - https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/
 - https://www.hostinger.com/support/how-to-deploy-monorepos-with-npm-yarn-or-pnpm-on-hostinger/

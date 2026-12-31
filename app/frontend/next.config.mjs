@@ -6,6 +6,15 @@ const nextConfig = {
   // Hostinger Node.js runs a Next server by default; static export is opt-in.
   ...(buildMode === 'export' ? { output: 'export' } : {}),
   ...(buildMode === 'standalone' ? { output: 'standalone' } : {}),
+  ...(buildMode === 'export' ? {} : {
+    async redirects() {
+      return [
+        { source: '/dev-creation-candles.html', destination: '/', permanent: true },
+        { source: '/index.html', destination: '/', permanent: true },
+        { source: '/our-story.html', destination: '/our-story/', permanent: true },
+      ];
+    },
+  }),
   trailingSlash: true,
   images: {
     unoptimized: true,
