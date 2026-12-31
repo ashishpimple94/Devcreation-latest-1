@@ -40,6 +40,8 @@ The repository-root build command now defaults to the storefront instead of the 
 
 The previous repository-root default built `app/backend/dist`, causing a missing output directory error when the output was set to a Next.js directory. Backend deployments from the repository root must now explicitly choose `npm run build:backend` and `app/backend/server.js` (output `app/backend/dist`), or keep their existing separate backend application root. Do not change the existing live backend deployment when setting up the storefront/admin.
 
+The backend no longer runs `tsup` as an npm `postinstall` hook: installing dependencies for the storefront or admin must not build the unrelated backend. Backend deployments must explicitly run their own build command before starting. If hPanel uses `app` rather than `./` or the individual app folder as the root, use `npm run build:frontend` or `npm run build:admin` and paths relative to `app` (`frontend/.next`, `frontend/server.js`, or their admin equivalents). Set `NPM_CONFIG_INCLUDE=dev` in hPanel if installing build dependencies with `NODE_ENV=production`.
+
 ## Environment variables
 
 Add the existing public API URL to both apps in hPanel before building:
