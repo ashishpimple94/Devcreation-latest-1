@@ -26,6 +26,20 @@ The `server.js` entrypoints use the port provided by Hostinger and bind to `0.0.
 
 If the installer requires the npm workspace lockfile, select `app` as the root directory (it contains `package-lock.json`), use `npm run build --workspace frontend` / `npm run build --workspace admin-panel`, output `frontend/.next` / `admin-panel/.next`, and entry `frontend/server.js` / `admin-panel/server.js`, respectively.
 
+### Alternative: if hPanel keeps the root directory at `./`
+
+The repository-root build command now defaults to the storefront instead of the backend. The following npm scripts install the dependencies using `app/package-lock.json`, then build only the selected Next.js app:
+
+| Setting | Storefront | Admin panel |
+| --- | --- | --- |
+| Framework preset | Other | Other |
+| Root directory | `./` | `./` |
+| Build command | `npm run build` | `npm run build:admin` |
+| Output directory | `app/frontend/.next` | `app/admin-panel/.next` |
+| Entry file | `app/frontend/server.js` | `app/admin-panel/server.js` |
+
+The previous repository-root default built `app/backend/dist`, causing a missing output directory error when the output was set to a Next.js directory. Backend deployments from the repository root must now explicitly choose `npm run build:backend` and `app/backend/server.js` (output `app/backend/dist`), or keep their existing separate backend application root. Do not change the existing live backend deployment when setting up the storefront/admin.
+
 ## Environment variables
 
 Add the existing public API URL to both apps in hPanel before building:

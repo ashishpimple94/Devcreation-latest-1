@@ -3,7 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "cd app/backend && npm install && npm run build",
-    "start": "cd app/backend && npm start"
+    "build": "npm run build:frontend",
+    "build:frontend": "npm --prefix app ci --include=dev && npm --prefix app run build --workspace frontend",
+    "build:admin": "npm --prefix app ci --include=dev && npm --prefix app run build --workspace admin-panel",
+    "build:backend": "npm --prefix app ci --include=dev && npm --prefix app run build --workspace backend",
+    "start": "npm run start:frontend",
+    "start:frontend": "node app/frontend/server.js",
+    "start:admin": "node app/admin-panel/server.js",
+    "start:backend": "node app/backend/server.js"
   }
 }
