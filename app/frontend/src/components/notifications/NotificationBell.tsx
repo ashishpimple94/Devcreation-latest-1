@@ -5,7 +5,7 @@ import { useNotificationStore } from '@/store/notificationStore';
 import { timeAgo, cn } from '@/lib/utils';
 
 /** Header notification bell + animated dropdown panel for customers. */
-export function NotificationBell({ unread }: { unread: number }) {
+export function NotificationBell({ unread, isTransparent }: { unread: number; isTransparent?: boolean }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const items = useNotificationStore((s) => s.items);
@@ -41,7 +41,9 @@ export function NotificationBell({ unread }: { unread: number }) {
           'relative flex h-9 w-9 items-center justify-center rounded-full transition-all duration-200 ease-spring active:scale-90',
           open
             ? 'bg-gold/15 text-gold-dk'
-            : 'text-ink-2 hover:bg-gold/10 hover:text-gold-dk',
+            : isTransparent
+              ? 'text-white/90 hover:bg-white/15 hover:text-white'
+              : 'text-ink-2 hover:bg-gold/10 hover:text-gold-dk',
         )}
       >
         <svg

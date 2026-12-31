@@ -1,0 +1,17 @@
+@media (min-width: 1024px) {
+  /* Keep the document as the scroll container; hidden overflow can trap sticky positioning. */
+  body:has(.dc-account-layout) {
+    overflow-x: clip;
+  }
+
+  .dc-account-sidebar {
+    position: sticky;
+    top: 101px;
+    align-self: start;
+    max-height: calc(100vh - 117px);
+    max-height: calc(100dvh - 117px);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+  }
+}

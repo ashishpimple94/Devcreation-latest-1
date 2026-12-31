@@ -23,9 +23,11 @@ import type { Product } from '@/types';
 export function ProductCard({
   product,
   priority = false,
+  editorial = false,
 }: {
   product: Product;
   priority?: boolean;
+  editorial?: boolean;
 }) {
   const rawImages =
     product.images && product.images.length > 0
@@ -135,6 +137,7 @@ export function ProductCard({
 
   return (
     <article
+      data-editorial={editorial ? 'true' : undefined}
       onClick={handleCardClick}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => {
@@ -144,7 +147,7 @@ export function ProductCard({
       className="group relative flex flex-col overflow-hidden rounded-2xl border border-line/60 bg-surface cursor-pointer transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-2 hover:border-gold/60 hover:shadow-[0_22px_50px_-20px_rgba(184,148,63,0.28)] will-change-transform"
     >
       {/* Product Image Stage */}
-      <div className="relative block aspect-square w-full overflow-hidden bg-[#F7F6F3] shine-hover">
+      <div className="dc-product-image relative block aspect-square w-full overflow-hidden bg-[#F7F6F3] shine-hover">
         <Link
           href={`/products/${product.slug}`}
           className="relative block h-full w-full focus:outline-none"
@@ -260,9 +263,9 @@ export function ProductCard({
       </div>
 
       {/* Card Info Section — Dual-Row Clean Pro Layout */}
-      <div className="flex flex-1 flex-col justify-between gap-2 p-3 sm:gap-3 sm:p-5">
+      <div className="dc-product-info flex flex-1 flex-col justify-between gap-2 p-3 sm:gap-3 sm:p-5">
         {/* Row 1: Product Title (Left) + Outlined Category Tag Capsules (Right) */}
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 sm:gap-2.5">
+        <div className="dc-product-title flex flex-col sm:flex-row sm:items-start justify-between gap-1 sm:gap-2.5">
           <h3 className="flex-1 font-display-alt text-[0.98rem] font-medium leading-snug text-ink transition-colors duration-200 group-hover:text-gold-dk sm:text-[1.28rem]">
             <Link href={`/products/${product.slug}`} className="line-clamp-1">
               {product.name}
@@ -285,7 +288,7 @@ export function ProductCard({
         </div>
 
         {/* Row 2: Price (Left) + Underlined "Add To Cart" (Right) */}
-        <div className="flex items-center justify-between gap-1.5 pt-0.5 sm:gap-3 sm:pt-1">
+        <div className="dc-product-actions flex items-center justify-between gap-1.5 pt-0.5 sm:gap-3 sm:pt-1">
           {/* Price */}
           <div className="flex items-baseline gap-1 sm:gap-2">
             <span className="font-body text-[0.92rem] font-semibold tabular-nums text-ink sm:text-[1.12rem]">
@@ -303,7 +306,7 @@ export function ProductCard({
             onClick={handleAdd}
             disabled={product.stock <= 0}
             className={cn(
-              'group/btn relative overflow-hidden rounded-full px-3.5 py-1.5 sm:px-4 sm:py-2 font-body text-[0.72rem] font-medium transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-90 sm:text-[0.82rem]',
+              'dc-cart-action group/btn relative overflow-hidden rounded-full px-3.5 py-1.5 sm:px-4 sm:py-2 font-body text-[0.72rem] font-medium transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-90 sm:text-[0.82rem]',
               product.stock <= 0
                 ? 'cursor-not-allowed bg-neutral-100 text-neutral-400'
                 : added

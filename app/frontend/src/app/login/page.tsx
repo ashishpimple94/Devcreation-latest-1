@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { getApiUrl } from '@/lib/api';
+import './login.css';
 
 type LoginMode = 'otp' | 'email' | 'register';
 
@@ -47,6 +48,11 @@ function LoginForm() {
   const status = useAuthStore((s) => s.status);
 
   const [mode, setMode] = useState<LoginMode>('otp');
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setEntering(false), 1800);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Mobile OTP States
   const [phone, setPhone] = useState('');
@@ -305,9 +311,13 @@ function LoginForm() {
   };
 
   return (
-    <div className="w-full">
+    <div className="dc-login-form w-full" data-entering={entering}>
+      <div className="dc-login-heading">
+        <div className="dc-login-title-mask"><h1 key={mode === 'register' ? 'register' : 'login'}>{mode === 'register' ? 'Create your account.' : 'Welcome back.'}</h1></div>
+        <p>{mode === 'register' ? 'Join Dev Creation and discover your next favourite fragrance.' : 'Sign in to your Dev Creation account to shop, save favourites and track orders.'}</p>
+      </div>
       {/* High-End Segmented Mode Switcher */}
-      <div className="relative mb-3.5 grid grid-cols-3 rounded-2xl border border-line/80 bg-surface-2/90 p-1 shadow-inner">
+      <div className="dc-login-modes relative mb-3.5 grid grid-cols-3 rounded-2xl border border-line/80 bg-surface-2/90 p-1 shadow-inner">
         {/* Animated Sliding Background Indicator */}
         <div
           aria-hidden="true"
@@ -322,7 +332,8 @@ function LoginForm() {
         {/* Tab 1 — Mobile OTP */}
         <button
           type="button"
-          onClick={() => setMode('otp')}
+          onClick={() => { setEntering(false); setMode('otp'); }}
+          aria-pressed={mode === 'otp'}
           className={cn(
             'relative z-10 flex items-center justify-center gap-1.5 rounded-xl py-2 px-1.5 font-util text-[0.72rem] tracking-wider transition-all duration-200 active:scale-[0.98]',
             mode === 'otp'
@@ -350,7 +361,8 @@ function LoginForm() {
         {/* Tab 2 — Email & Key */}
         <button
           type="button"
-          onClick={() => setMode('email')}
+          onClick={() => { setEntering(false); setMode('email'); }}
+          aria-pressed={mode === 'email'}
           className={cn(
             'relative z-10 flex items-center justify-center gap-1.5 rounded-xl py-2 px-1.5 font-util text-[0.72rem] tracking-wider transition-all duration-200 active:scale-[0.98]',
             mode === 'email'
@@ -371,14 +383,15 @@ function LoginForm() {
             <rect width="20" height="16" x="2" y="4" rx="2" />
             <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
           </svg>
-          <span className="hidden sm:inline">Email &amp; Key</span>
+          <span className="hidden sm:inline">Email &amp; Password</span>
           <span className="sm:hidden">Email</span>
         </button>
 
         {/* Tab 3 — Create Account (inline, same page) */}
         <button
           type="button"
-          onClick={() => setMode('register')}
+          onClick={() => { setEntering(false); setMode('register'); }}
+          aria-pressed={mode === 'register'}
           className={cn(
             'relative z-10 flex items-center justify-center gap-1.5 rounded-xl py-2 px-1.5 font-util text-[0.72rem] tracking-wider transition-all duration-200 active:scale-[0.98]',
             mode === 'register'
@@ -407,22 +420,23 @@ function LoginForm() {
       </div>
 
       {/* Animated Tab Panel Container */}
-      <div key={mode} className="animate-slide-up will-change-transform">
+      <div key={mode} className="dc-login-mode-content">
         {mode === 'otp' ? (
         /* Mobile OTP Form */
         <div>
           {!otpSent ? (
             <form onSubmit={handleSendOtp} className="space-y-3.5">
               <div>
-                <label className="util-label mb-1.5 block text-copper text-[0.68rem]">
+                <label htmlFor="dc-login-phone" className="util-label mb-1.5 block text-copper text-[0.68rem]">
                   Mobile Number <span className="text-gold-dk">*</span>
                 </label>
-                <div className="relative flex items-center rounded-xl border border-line bg-surface transition-all duration-200 focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/15 shadow-xs">
+                <div className="dc-login-control relative flex items-center rounded-xl border border-line bg-surface transition-all duration-200 focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/15 shadow-xs">
                   <span className="flex items-center gap-1 border-r border-line/80 px-3 py-2.5 font-util text-xs font-bold text-ink-2 bg-surface-2/40 rounded-l-xl">
                     <span className="text-sm leading-none">🇮🇳</span>
                     <span>+91</span>
                   </span>
                   <input
+                    id="dc-login-phone"
                     type="tel"
                     inputMode="numeric"
                     autoComplete="tel"
@@ -483,6 +497,7 @@ function LoginForm() {
                   {[0, 1, 2, 3, 4, 5].map((index) => (
                     <input
                       key={index}
+                      aria-label={`Passcode digit ${index + 1}`}
                       ref={(el) => {
                         inputRefs.current[index] = el;
                       }}
@@ -564,10 +579,10 @@ function LoginForm() {
         /* Email & Password Form */
         <form onSubmit={handleEmailLogin} className="space-y-3">
           <div>
-            <label className="util-label mb-1.5 block text-copper text-[0.68rem]">
+            <label htmlFor="dc-login-email" className="util-label mb-1.5 block text-copper text-[0.68rem]">
               Email Address <span className="text-gold-dk">*</span>
             </label>
-            <div className="relative flex items-center rounded-xl border border-line bg-surface transition-all focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/15 shadow-xs">
+            <div className="dc-login-control relative flex items-center rounded-xl border border-line bg-surface transition-all focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/15 shadow-xs">
               <span className="pl-3.5 text-ink-3">
                 <svg className="h-4 w-4 text-gold-dk" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect width="20" height="16" x="2" y="4" rx="2" />
@@ -575,6 +590,7 @@ function LoginForm() {
                 </svg>
               </span>
               <input
+                id="dc-login-email"
                 type="email"
                 autoComplete="email"
                 inputMode="email"
@@ -589,7 +605,7 @@ function LoginForm() {
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="util-label block text-copper text-[0.68rem]">
+              <label htmlFor="dc-login-password" className="util-label block text-copper text-[0.68rem]">
                 Password <span className="text-gold-dk">*</span>
               </label>
               <Link
@@ -599,7 +615,7 @@ function LoginForm() {
                 Forgot?
               </Link>
             </div>
-            <div className="relative flex items-center rounded-xl border border-line bg-surface transition-all focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/15 shadow-xs">
+            <div className="dc-login-control relative flex items-center rounded-xl border border-line bg-surface transition-all focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/15 shadow-xs">
               <span className="pl-3.5 text-ink-3">
                 <svg className="h-4 w-4 text-gold-dk" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
@@ -607,6 +623,7 @@ function LoginForm() {
                 </svg>
               </span>
               <input
+                id="dc-login-password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 required
@@ -665,34 +682,34 @@ function LoginForm() {
           <form onSubmit={handleRegister} className="space-y-2.5">
             {/* Name */}
             <div>
-              <label className="util-label mb-1 block text-copper text-[0.68rem]">Full Name <span className="text-gold-dk">*</span></label>
-              <div className="relative flex items-center rounded-xl border border-line bg-surface transition-all focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/15 shadow-xs hover:border-gold/50">
+              <label htmlFor="dc-register-name" className="util-label mb-1 block text-copper text-[0.68rem]">Full Name <span className="text-gold-dk">*</span></label>
+              <div className="dc-login-control relative flex items-center rounded-xl border border-line bg-surface transition-all focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/15 shadow-xs hover:border-gold/50">
                 <span className="pl-3.5 text-ink-3">
                   <svg className="h-3.5 w-3.5 text-gold-dk" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
                 </span>
-                <input type="text" required autoComplete="name" value={regName} onChange={(e) => setRegName(e.target.value)} placeholder="e.g. Priya Sharma" className="w-full bg-transparent px-3 py-2 text-xs sm:text-sm text-ink outline-none placeholder:text-ink-3/50" />
+                <input id="dc-register-name" type="text" required autoComplete="name" value={regName} onChange={(e) => setRegName(e.target.value)} placeholder="e.g. Priya Sharma" className="w-full bg-transparent px-3 py-2 text-xs sm:text-sm text-ink outline-none placeholder:text-ink-3/50" />
               </div>
             </div>
 
             {/* Email */}
             <div>
-              <label className="util-label mb-1 block text-copper text-[0.68rem]">Email Address <span className="text-gold-dk">*</span></label>
-              <div className="relative flex items-center rounded-xl border border-line bg-surface transition-all focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/15 shadow-xs hover:border-gold/50">
+              <label htmlFor="dc-register-email" className="util-label mb-1 block text-copper text-[0.68rem]">Email Address <span className="text-gold-dk">*</span></label>
+              <div className="dc-login-control relative flex items-center rounded-xl border border-line bg-surface transition-all focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/15 shadow-xs hover:border-gold/50">
                 <span className="pl-3.5 text-ink-3">
                   <svg className="h-3.5 w-3.5 text-gold-dk" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
                 </span>
-                <input type="email" required autoComplete="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} placeholder="name@example.com" className="w-full bg-transparent px-3 py-2 text-xs sm:text-sm text-ink outline-none placeholder:text-ink-3/50" />
+                <input id="dc-register-email" type="email" required autoComplete="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} placeholder="name@example.com" className="w-full bg-transparent px-3 py-2 text-xs sm:text-sm text-ink outline-none placeholder:text-ink-3/50" />
               </div>
             </div>
 
             {/* Password */}
             <div>
-              <label className="util-label mb-1 block text-copper text-[0.68rem]">Password <span className="text-gold-dk">*</span></label>
-              <div className="relative flex items-center rounded-xl border border-line bg-surface transition-all focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/15 shadow-xs hover:border-gold/50">
+              <label htmlFor="dc-register-password" className="util-label mb-1 block text-copper text-[0.68rem]">Password <span className="text-gold-dk">*</span></label>
+              <div className="dc-login-control relative flex items-center rounded-xl border border-line bg-surface transition-all focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/15 shadow-xs hover:border-gold/50">
                 <span className="pl-3.5 text-ink-3">
                   <svg className="h-3.5 w-3.5 text-gold-dk" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
                 </span>
-                <input type={showRegPassword ? 'text' : 'password'} required autoComplete="new-password" value={regPassword} onChange={(e) => setRegPassword(e.target.value)} placeholder="Min. 8 characters" className="w-full bg-transparent px-3 py-2 pr-9 text-xs sm:text-sm text-ink outline-none placeholder:text-ink-3/50" />
+                <input id="dc-register-password" type={showRegPassword ? 'text' : 'password'} required autoComplete="new-password" value={regPassword} onChange={(e) => setRegPassword(e.target.value)} placeholder="Min. 8 characters" className="w-full bg-transparent px-3 py-2 pr-9 text-xs sm:text-sm text-ink outline-none placeholder:text-ink-3/50" />
                 <button type="button" onClick={() => setShowRegPassword((v) => !v)} className="absolute right-3 p-1 text-ink-3 hover:text-gold-dk" aria-label={showRegPassword ? 'Hide' : 'Show'}>
                   {showRegPassword ? <EyeOffIcon className="h-3.5 w-3.5" /> : <EyeIcon className="h-3.5 w-3.5" />}
                 </button>
@@ -755,194 +772,70 @@ function LoginForm() {
         </Link>
       </div>
 
-      {/* Trust Badges */}
-      <div className="mt-2.5 flex items-center justify-center gap-3 border-t border-line/50 pt-2 text-[0.62rem] text-ink-3 font-util tracking-wider uppercase">
-        <span className="flex items-center gap-1">
-          <span>🌿</span> 100% Soy Wax
-        </span>
-        <span>•</span>
-        <span className="flex items-center gap-1">
-          <span>🔒</span> 256-bit Secure
-        </span>
-        <span>•</span>
-        <span className="flex items-center gap-1">
-          <span>🇮🇳</span> Handcrafted in India
-        </span>
-      </div>
     </div>
+  );
+}
+
+const AUTH_COLLECTION = [
+  { image: '/assets/devcreation-amber-candle.png', title: 'Scented candles', description: 'Warmth for everyday rituals' },
+  { image: '/assets/Gifting/Waxset.webp', title: 'Handcrafted wax', description: 'Botanical details, lasting fragrance' },
+  { image: '/assets/Gifting/Pasted image (2).webp', title: 'Thoughtful gifts', description: 'Beautifully packaged aromas' },
+];
+
+function AuthBrandPanel() {
+  const [paused, setPaused] = useState(false);
+  return (
+    <aside className="dc-login-brand" aria-label="Discover Dev Creation">
+      <div className="dc-login-brand-bg" aria-hidden="true" />
+      <Link href="/" className="dc-login-logo" aria-label="Dev Creation home">
+        <Image src="/assets/Logos/Logo2.webp" width={58} height={58} alt="Dev Creation logo" unoptimized priority />
+        <span>DEV CREATION</span>
+      </Link>
+      <div className="dc-login-story">
+        <h2><span className="dc-login-line"><span>Handcrafted with love.</span></span><span className="dc-login-line"><span>Scented with care.</span></span></h2>
+        <p>Hand-poured fragrances, pure soy wax and thoughtful gifts. Make every space feel a little more like home.</p>
+      </div>
+      <div className="dc-login-collection">
+        <div className="dc-login-reel-head">
+          <span>Discover the collection</span>
+          <button type="button" className="dc-login-pause" onClick={() => setPaused(v => !v)} aria-label={paused ? 'Play collection animation' : 'Pause collection animation'}>{paused ? 'Play' : 'Pause'}</button>
+        </div>
+        <div className={`dc-login-reel${paused ? ' is-paused' : ''}`}>
+          <div className="dc-login-track">
+            {[...AUTH_COLLECTION, ...AUTH_COLLECTION].map((card, i) => (
+              <article className="dc-login-preview" key={`${card.title}-${i}`} aria-hidden={i >= AUTH_COLLECTION.length ? true : undefined}>
+                <div className="dc-login-preview-image"><Image src={card.image} alt="" fill sizes="(max-width: 800px) 180px, 235px" /></div>
+                <div className="dc-login-preview-copy"><h3>{card.title}</h3><p>{card.description}</p></div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="dc-login-brand-foot">Hand-poured in India <span aria-hidden="true">&middot;</span> Crafted in small batches</div>
+    </aside>
   );
 }
 
 export default function LoginPage() {
   return (
-    <main className="h-screen w-full flex bg-[#FAF7F2] text-ink selection:bg-gold/20 selection:text-gold-dk overflow-hidden">
-      {/* ======================================================== */}
-      {/* Left Column: Editorial Atmospheric Brand Showcase (Desktop) */}
-      {/* ======================================================== */}
-      <section className="hidden lg:flex lg:w-1/2 xl:w-5/12 relative overflow-hidden flex-col justify-between p-6 xl:p-8 text-white h-screen">
-        {/* Background Visual */}
-        <div className="absolute inset-0 z-0">
-          <Image
-            src="/assets/login-page.jpg"
-            alt="Dev Creation Artisanal Wax Sanctuary"
-            fill
-            priority
-            className="object-cover object-center scale-105 transition-transform duration-10000"
-          />
-          {/* Multi-layered Editorial Scrim for Crisp Contrast */}
-          <div className="absolute inset-0 bg-gradient-to-t from-deep/90 via-deep/50 to-deep/30" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(184,148,63,0.25),transparent_50%)]" />
+    <main className="dc-login-shell">
+      <AuthBrandPanel />
+      <section className="dc-login-auth" aria-label="Sign in or create an account">
+        <div className="dc-login-top">
+          <Link href="/products" className="dc-login-home-link"><span aria-hidden="true">&larr;</span> Back to shop</Link>
         </div>
-
-        {/* Top Header Badge */}
-        <div className="relative z-10 flex items-center justify-between">
-          <Link
-            href="/products"
-            className="group inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 font-util text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-white/90 backdrop-blur-md transition-all hover:border-gold hover:bg-gold/20 hover:text-white"
-          >
-            <span className="transition-transform group-hover:-translate-x-1">&larr;</span>
-            <span>Return to Shop</span>
-          </Link>
-
-          <span className="font-util text-[0.62rem] font-bold uppercase tracking-[0.22em] text-gold-lt/90">
-            Dev Creation Sanctum
-          </span>
-        </div>
-
-        {/* Center Editorial Storytelling */}
-        <div className="relative z-10 my-auto py-2">
-          <span className="inline-flex items-center gap-2 font-util text-[0.62rem] font-bold uppercase tracking-[0.24em] text-gold-lt">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-gold-lt animate-pulse" />
-            Handcrafted Luxury Scent Bar
-          </span>
-
-          <h2 className="mt-2 font-display-alt text-2xl xl:text-3xl font-medium leading-[1.15] text-white">
-            Handcrafted with love, <br />
-            <span className="italic text-gold-lt">Scented with care.</span>
-          </h2>
-
-          <p className="mt-2 max-w-md text-xs font-light leading-relaxed text-white/80">
-            Step into an olfactory sanctuary where master perfumer oils and pure unbleached botanical soy wax harmonize to elevate your daily atmosphere.
-          </p>
-
-          {/* Member Privileges Highlight Cards */}
-          <div className="mt-3.5 space-y-2 max-w-md">
-            {[
-              {
-                icon: '✧',
-                title: 'Secret Seasonal Drops & Private Sales',
-                desc: 'Priority guestlist access to artisanal limited releases.',
-              },
-              {
-                icon: '✦',
-                title: 'Bespoke Fragrance Recommendations',
-                desc: 'Curated wardrobe & living space aroma pairings.',
-              },
-              {
-                icon: '✧',
-                title: 'Live SMS Dispatch Tracking',
-                desc: 'Real-time order updates delivered straight to your phone.',
-              },
-            ].map((perk, i) => (
-              <div
-                key={i}
-                className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/5 p-2.5 backdrop-blur-md transition-all duration-300 hover:border-gold/40 hover:bg-white/10"
-              >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-gold/20 font-serif text-xs text-gold-lt">
-                  {perk.icon}
-                </span>
-                <div>
-                  <h4 className="font-util text-[0.72rem] font-semibold uppercase tracking-wider text-white">
-                    {perk.title}
-                  </h4>
-                  <p className="text-[0.68rem] text-white/70 leading-snug">
-                    {perk.desc}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Bottom Craft Mark */}
-        <div className="relative z-10 border-t border-white/15 pt-3 flex items-center justify-between text-[0.65rem] text-white/70 font-util tracking-widest uppercase">
-          <span>Pure Soy Wax • IFRA Certified</span>
-          <span className="text-gold-lt">Hand-Poured in India</span>
-        </div>
-      </section>
-
-      {/* ======================================================== */}
-      {/* Right Column: Luxury Authentication Form (Fit 100% No Scroll) */}
-      {/* ======================================================== */}
-      <section className="w-full lg:w-1/2 xl:w-7/12 flex flex-col justify-center items-center p-3 sm:p-5 lg:p-6 relative h-screen overflow-hidden">
-        {/* Soft Ambient Background Glows */}
-        <div className="pointer-events-none absolute -top-24 -right-24 h-96 w-96 rounded-full bg-gold/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-amber-600/5 blur-3xl" />
-
-        <div className="w-full max-w-[420px] mx-auto relative z-10">
-          {/* Mobile Back Button */}
-          <div className="lg:hidden mb-2.5 flex items-center justify-between">
-            <Link
-              href="/products"
-              className="inline-flex items-center gap-1.5 font-util text-xs tracking-wider uppercase text-ink-3 hover:text-gold-dk transition-colors"
-            >
-              <span>&larr;</span>
-              <span>Return to Shop</span>
-            </Link>
-            <span className="font-util text-[0.62rem] font-bold uppercase tracking-widest text-gold-dk">
-              Dev Creation
-            </span>
-          </div>
-
-          {/* Luxury Card Container */}
-          <div className="rounded-3xl border border-gold/30 bg-white/95 p-4 sm:p-5 shadow-[0_16px_40px_-15px_rgba(44,24,16,0.08)] backdrop-blur-md transition-all">
-            {/* Mobile Visual Header Accent */}
-            <div className="lg:hidden mb-2.5 overflow-hidden rounded-xl border border-gold/25 relative h-16 w-full shadow-xs">
-              <Image
-                src="/assets/login-page.jpg"
-                alt="Dev Creation Artisanal Wax Sanctuary"
-                fill
-                priority
-                className="object-cover object-center"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-deep/85 via-deep/30 to-transparent flex items-end p-2.5">
-                <span className="font-display-alt text-xs italic text-gold-lt drop-shadow-sm">
-                  Handcrafted with love, Scented with care.
-                </span>
-              </div>
-            </div>
-
-            {/* Brand Header */}
-            <div className="text-center mb-3">
-              <Link href="/" className="inline-block transition-transform hover:scale-105 duration-200">
-                <Image
-                  src="/assets/Logos/Logo2.png"
-                  alt="Dev Creation"
-                  width={48}
-                  height={48}
-                  unoptimized
-                  className="h-10 w-10 object-contain rounded-full mx-auto shadow-sm"
-                  priority
-                />
-              </Link>
-              <h1 className="mt-1 font-display-alt text-lg sm:text-xl font-medium text-ink">
-                Welcome to Dev Creation
-              </h1>
-              <p className="mt-0.5 text-[0.72rem] text-body leading-tight max-w-xs mx-auto">
-                Sign in to access your fragrances &amp; wishlist.
-              </p>
-            </div>
-
-            {/* Form */}
-            <Suspense fallback={
-              <div className="flex justify-center py-8">
-                <div className="h-6 w-6 animate-spin rounded-full border-2 border-gold border-t-transparent" />
-              </div>
-            }>
+        <div className="dc-login-auth-main">
+          <div className="dc-login-panel">
+            <Suspense fallback={<div className="flex justify-center py-8" role="status" aria-label="Loading sign-in form"><div className="h-6 w-6 animate-spin rounded-full border-2 border-gold border-t-transparent" /></div>}>
               <LoginForm />
             </Suspense>
           </div>
         </div>
+        <nav className="dc-login-legal" aria-label="Helpful links">
+          <Link href="/terms">Terms</Link>
+          <Link href="/privacy-policy">Privacy</Link>
+          <Link href="/contact">Support</Link>
+        </nav>
       </section>
     </main>
   );

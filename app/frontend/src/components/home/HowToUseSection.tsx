@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollAnimate } from '@/components/ScrollAnimate';
-import { cn } from '@/lib/utils';
+import Image from 'next/image';
+import './CareRitual.css';
 
 const STEPS = [
   {
@@ -10,7 +11,7 @@ const STEPS = [
     category: 'Placement',
     title: 'Small, enclosed spaces work best',
     description:
-      'Wardrobes, shoe cabinets, drawers, car dashboards, washrooms. The fragrance concentrates in confined spaces and creates a lasting impression every time you open the door.',
+      'Wardrobes, shoe cabinets, drawers, cool, shaded car interiors, washrooms. The fragrance concentrates in confined spaces and creates a lasting impression every time you open the door.',
     proTip: 'Hang between garment hangers or nestle in linen drawers for maximum aroma diffusion.',
     accentColor: 'from-amber-600 to-gold',
     icon: (
@@ -70,7 +71,7 @@ const STEPS = [
     title: 'Warm gently to revive the aroma',
     description:
       'When the fragrance softens over time, simply rub the sachet gently between your warm palms for 10–15 seconds. Body warmth re-liquefies essential oils on the surface, instantly boosting scent release.',
-    proTip: 'Tap below to see the natural reactivation in action!',
+    proTip: 'Gently warm the sachet between your palms. Avoid direct heat.',
     accentColor: 'from-amber-700 to-deep',
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -81,168 +82,160 @@ const STEPS = [
   },
 ];
 
+const SCENES = [
+  { image: '/assets/Gifting/2.jpeg', alt: 'Botanical wax sachet hanging in a car interior', position: '50% 48%', label: 'Fragrance where you need it', metric: 'Everyday spaces' },
+  { image: '/assets/Gifting/Waxset.webp', alt: 'Dev Creation botanical soy wax gift collection', position: '50% 50%', label: 'A scent that stays', metric: '4–6 weeks' },
+  { image: '/assets/Gifting/Pasted image (3).webp', alt: 'Dev Creation wax collection arranged in protective gift packaging', position: '50% 50%', label: 'Preserve your fragrance', metric: 'Under 38°C' },
+  { image: '/assets/Gifting/3.jpeg', alt: 'A handcrafted wax sachet with a green ribbon resting on natural linen', position: '50% 58%', label: 'Refresh your ritual', metric: '10–15 seconds' },
+];
+
+const SCROLL_STORY_QUERY = '(min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)';
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+
 export function HowToUseSection() {
   const [activeStep, setActiveStep] = useState(0);
   const [warmed, setWarmed] = useState(false);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const activeRef = useRef(0);
+  const jumpRef = useRef<{ step: number; y: number; expires: number } | null>(null);
+  const scrollEnabled = useRef(false);
+  const step = STEPS[activeStep];
 
-  const handleWarmClick = () => {
-    setWarmed(true);
-    setTimeout(() => setWarmed(false), 2500);
+  const selectStep = useCallback((index: number) => {
+    if (index === activeRef.current) return;
+    activeRef.current = index;
+    setActiveStep(index);
+    setWarmed(false);
+  }, []);
+
+  useEffect(() => {
+    if (!warmed) return;
+    const timer = setTimeout(() => setWarmed(false), 3000);
+    return () => clearTimeout(timer);
+  }, [warmed]);
+
+  useEffect(() => {
+    const track = trackRef.current, stage = stageRef.current;
+    if (!track || !stage) return;
+    const mq = matchMedia(SCROLL_STORY_QUERY);
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      scrollEnabled.current = mq.matches;
+      if (!mq.matches) {
+        stage.style.setProperty('--ritual-progress', String((activeRef.current + 1) / STEPS.length));
+        stage.style.setProperty('--ritual-scene-progress', '0');
+        return;
+      }
+      const range = track.offsetHeight - stage.offsetHeight;
+      if (range <= 0) return;
+      const pinnedTop = parseFloat(getComputedStyle(stage).top) || 0;
+      const progress = clamp01((pinnedTop - track.getBoundingClientRect().top) / range);
+      const jump = jumpRef.current;
+      if (jump && (Math.abs(window.scrollY - jump.y) < 5 || performance.now() > jump.expires)) jumpRef.current = null;
+      const index = jumpRef.current?.step ?? Math.min(STEPS.length - 1, Math.floor(progress * STEPS.length));
+      selectStep(index);
+      stage.style.setProperty('--ritual-progress', String(progress));
+      stage.style.setProperty('--ritual-scene-progress', String(clamp01(progress * STEPS.length - index)));
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const cancelJump = () => { jumpRef.current = null; schedule(); };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('wheel', cancelJump, { passive: true });
+    window.addEventListener('touchstart', cancelJump, { passive: true });
+    mq.addEventListener('change', schedule);
+    const observer = new ResizeObserver(schedule);
+    observer.observe(track);
+    observer.observe(stage);
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      mq.removeEventListener('change', schedule);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('wheel', cancelJump);
+      window.removeEventListener('touchstart', cancelJump);
+    };
+  }, [selectStep]);
+
+  const navigate = (index: number) => {
+    if (index < 0 || index >= STEPS.length) return;
+    selectStep(index);
+    const track = trackRef.current, stage = stageRef.current;
+    if (!track || !stage) return;
+    if (scrollEnabled.current) {
+      const top = parseFloat(getComputedStyle(stage).top) || 0;
+      const range = Math.max(0, track.offsetHeight - stage.offsetHeight);
+      const y = window.scrollY + track.getBoundingClientRect().top - top + range * ((index + 0.5) / STEPS.length);
+      jumpRef.current = { step: index, y, expires: performance.now() + 1600 };
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    } else {
+      stage.style.setProperty('--ritual-progress', String((index + 1) / STEPS.length));
+      stage.style.setProperty('--ritual-scene-progress', '0');
+    }
   };
 
   return (
-    <section id="care" className="relative scroll-mt-24 border-t border-line bg-gradient-to-b from-paper to-[#FBF7F0] px-[var(--pad)] py-[clamp(64px,9vh,112px)]">
-      {/* Section Header */}
-      <ScrollAnimate className="mb-12 flex flex-wrap items-end justify-between gap-6">
-        <div>
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-gold/30 bg-white/80 px-3.5 py-1 shadow-xs">
-            <span className="h-1.5 w-1.5 rounded-full bg-gold" />
-            <span className="font-util text-[0.62rem] uppercase tracking-[0.2em] text-gold-dk">
-              Ritual & Care Guide
-            </span>
+    <section id="care" className="dc-care dc-section dc-ritual">
+      <div className="dc-shell">
+        <ScrollAnimate direction="up" className="dc-section-heading dc-ritual-heading">
+          <div>
+            <span className="dc-eyebrow">Ritual &amp; Care Guide</span>
+            <h2><span>How to use</span><span>your sachet.</span></h2>
           </div>
-          <h2 className="max-w-[16ch] font-display text-[clamp(2rem,3.8vw,3.2rem)] font-medium leading-tight text-ink">
-            How to use your sachet
-          </h2>
-        </div>
-        <p className="max-w-[42ch] text-[1.05rem] font-light leading-relaxed text-body">
-          A few simple steps to get the most out of every Dev Creation wax sachet — richer fragrance throw,
-          longer life, and enduring elegance in your home.
-        </p>
-      </ScrollAnimate>
+          <div className="dc-heading-aside"><p>A few simple steps to get the most out of every Dev Creation wax sachet &mdash; richer fragrance throw, longer life, and enduring elegance in your home.</p></div>
+        </ScrollAnimate>
 
-      {/* Step Selector Tabs (Mobile & Quick Nav) */}
-      <div className="mb-8 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-        {STEPS.map((step, idx) => (
-          <button
-            key={step.num}
-            onClick={() => setActiveStep(idx)}
-            className={cn(
-              'flex flex-shrink-0 items-center gap-2 rounded-full border px-4 py-2 font-util text-xs tracking-wider transition-all',
-              activeStep === idx
-                ? 'border-deep bg-deep text-white shadow-md'
-                : 'border-line bg-white/70 text-ink-3 hover:border-gold hover:text-ink',
-            )}
-          >
-            <span className={activeStep === idx ? 'text-gold-lt' : 'text-copper font-semibold'}>
-              {step.num}
-            </span>
-            <span>{step.category}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* 4 Interactive Feature Cards Grid */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {STEPS.map((step, i) => {
-          const isSelected = activeStep === i;
-
-          return (
-            <ScrollAnimate key={step.num} delay={(i + 1) * 60}>
-              <div
-                onClick={() => setActiveStep(i)}
-                className={cn(
-                  'group relative flex h-full cursor-pointer flex-col justify-between rounded-3xl border bg-white p-7 transition-all duration-300 ease-spring will-change-transform',
-                  isSelected
-                    ? 'border-gold shadow-xl ring-2 ring-gold/20 -translate-y-1.5'
-                    : 'border-line shadow-xs hover:-translate-y-1.5 hover:border-gold/60 hover:shadow-card-hover',
-                )}
-              >
-                {/* Top Bar Glow on Selection */}
-                <span
-                  className={cn(
-                    'absolute inset-x-0 top-0 h-[3.5px] rounded-t-3xl transition-opacity duration-300',
-                    isSelected
-                      ? 'bg-gradient-to-r from-gold via-copper to-deep opacity-100'
-                      : 'bg-gradient-to-r from-gold/40 to-transparent opacity-0 group-hover:opacity-100',
-                  )}
-                />
-
-                <div>
-                  {/* Step Header */}
-                  <div className="mb-4 flex items-center justify-between">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-2 text-ink transition-transform duration-300 group-hover:scale-105 group-hover:text-gold-dk">
-                      {step.icon}
-                    </span>
-                    <span className="font-util text-xs font-semibold uppercase tracking-[0.2em] text-copper">
-                      {step.num} · {step.category}
-                    </span>
-                  </div>
-
-                  <h3 className="mb-3 font-display-alt text-xl font-medium leading-snug text-ink transition-colors group-hover:text-gold-dk">
-                    {step.title}
-                  </h3>
-
-                  <p className="text-[0.92rem] font-light leading-relaxed text-body">
-                    {step.description}
-                  </p>
-
-                  {/* Step-specific Interactive Additions */}
-                  {step.locations && (
-                    <div className="mt-4 flex flex-wrap gap-1.5">
-                      {step.locations.map((loc) => (
-                        <span
-                          key={loc}
-                          className="rounded-lg bg-surface-2 px-2 py-0.5 font-util text-[0.6rem] text-ink-3 transition-colors hover:bg-gold/10 hover:text-gold-dk"
-                        >
-                          {loc}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {step.timeline && (
-                    <div className="mt-4 space-y-1.5 rounded-xl border border-line-soft bg-surface-2/60 p-2.5">
-                      {step.timeline.map((t, idx) => (
-                        <div key={idx} className="flex items-center justify-between text-[0.72rem]">
-                          <span className="font-util font-semibold text-copper">{t.week}</span>
-                          <span className="text-ink-3">{t.desc}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {step.spec && (
-                    <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-1 font-util text-[0.68rem] text-ink-2">
-                      <span className="text-emerald-600">✓</span>
-                      <span>{step.spec}</span>
-                    </div>
-                  )}
-
-                  {step.isInteractiveWarmth && (
-                    <div className="mt-4">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleWarmClick();
-                        }}
-                        className={cn(
-                          'flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 font-util text-xs uppercase tracking-wider transition-all duration-300',
-                          warmed
-                            ? 'border-gold bg-gradient-to-r from-gold to-copper text-white shadow-lg animate-pulse'
-                            : 'border-gold/40 bg-gold/10 text-gold-dk hover:bg-gold/20',
-                        )}
-                      >
-                        <span>{warmed ? '✨ Reactivating Oils...' : '✋ Tap to Warm & Revive'}</span>
-                      </button>
-                    </div>
-                  )}
+        <div className="dc-ritual-track" ref={trackRef}>
+          <div ref={stageRef} className={`dc-ritual-stage${warmed ? ' is-warmed' : ''}`} data-step={activeStep}>
+            <div className="dc-ritual-visual">
+              {SCENES.map((scene, i) => (
+                <div key={scene.image} className={`dc-ritual-scene${activeStep === i ? ' is-active' : ''}`} aria-hidden={activeStep !== i}>
+                  <Image src={scene.image} alt={scene.alt} fill sizes="(max-width: 900px) 100vw, 48vw" style={{ objectPosition: scene.position }} />
                 </div>
+              ))}
+              <div className="dc-ritual-shade" aria-hidden="true" />
+              <div className="dc-ritual-aroma" aria-hidden="true"><i /><i /><i /></div>
+              <div className="dc-ritual-meter" key={activeStep}>
+                <span>{SCENES[activeStep].label}</span>
+                <strong>{SCENES[activeStep].metric}</strong>
+              </div>
+              <div className="dc-ritual-photo-count" aria-hidden="true">{step.num}<span>/ 04</span></div>
+            </div>
 
-                {/* Pro Tip Box */}
-                <div className="mt-6 border-t border-line-soft pt-4">
-                  <div className="flex items-start gap-2 text-xs">
-                    <span className="font-util text-[0.62rem] font-bold uppercase tracking-wider text-copper">
-                      Pro Tip:
-                    </span>
-                    <span className="text-ink-3 leading-relaxed">{step.proTip}</span>
-                  </div>
+            <div className="dc-ritual-content">
+              <div className="dc-ritual-tabs" role="group" aria-label="Sachet care steps">
+                {STEPS.map((item, idx) => (
+                  <button type="button" key={item.num} aria-pressed={activeStep === idx} aria-controls="dc-ritual-detail" onClick={() => navigate(idx)}>
+                    <span>{item.num}</span><strong>{item.category}</strong>
+                  </button>
+                ))}
+              </div>
+              <div className="dc-ritual-progress" aria-hidden="true"><i /></div>
+              <div key={step.num} id="dc-ritual-detail" className="dc-ritual-detail" aria-live="polite">
+                <span className="dc-ritual-icon" aria-hidden="true">{step.icon}</span>
+                <h3>{step.title}</h3>
+                <p>{step.description}</p>
+                {'locations' in step && step.locations && <div className="dc-ritual-locations">{step.locations.map((location, i) => <span key={location} style={{ animationDelay: `${180 + i * 65}ms` }}>{location}</span>)}</div>}
+                {'timeline' in step && step.timeline && <div className="dc-ritual-timeline">{step.timeline.map((item, i) => <div key={item.week} style={{ animationDelay: `${160 + i * 90}ms` }}><span className="dc-ritual-timeline-line" /><strong>{item.week}</strong><span>{item.desc}</span></div>)}</div>}
+                {'spec' in step && step.spec && <div className="dc-ritual-spec"><span aria-hidden="true">&#10003;</span>{step.spec}</div>}
+                {'isInteractiveWarmth' in step && step.isInteractiveWarmth && <button className="dc-ritual-warm-button" type="button" onClick={() => setWarmed(true)} disabled={warmed}>{warmed ? 'Aroma revival in motion' : 'Tap to warm & revive'} <span aria-hidden="true">&#8599;</span></button>}
+                <div className="dc-ritual-tip"><strong>Pro tip</strong><p>{step.proTip}</p></div>
+              </div>
+              <div className="dc-ritual-navigation">
+                <span className="dc-ritual-scroll-hint">Scroll to explore</span>
+                <div>
+                  <button type="button" disabled={activeStep === 0} onClick={() => navigate(activeStep - 1)} aria-label="Previous care step">&#8592;</button>
+                  <span>{step.num} / 04</span>
+                  <button type="button" disabled={activeStep === STEPS.length - 1} onClick={() => navigate(activeStep + 1)} aria-label="Next care step">&#8594;</button>
                 </div>
               </div>
-            </ScrollAnimate>
-          );
-        })}
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

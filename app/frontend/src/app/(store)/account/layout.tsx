@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useCartStore } from '@/store/cartStore';
 import { useNotificationStore } from '@/store/notificationStore';
 import { cn } from '@/lib/utils';
+import './account.css';
 
 const LINKS = [
   {
@@ -79,10 +80,10 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
 
   return (
     <RequireAuth>
-      <section className="grid grid-cols-1 gap-8 px-[var(--pad)] py-[clamp(40px,6vh,80px)] lg:grid-cols-[260px_1fr]">
+      <section className="dc-account-layout grid grid-cols-1 items-start gap-8 px-[var(--pad)] py-[clamp(40px,6vh,80px)] lg:grid-cols-[260px_minmax(0,1fr)]">
 
         {/* ── Sidebar ── */}
-        <aside className="h-fit overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
+        <aside className="dc-account-sidebar h-fit overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
 
           {/* Profile strip */}
           <div className="relative overflow-hidden bg-gradient-to-br from-deep via-[#3D2A1E] to-copper px-5 py-5">
@@ -116,6 +117,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                 <Link
                   key={link.href}
                   href={link.href}
+                  aria-current={active ? 'page' : undefined}
                   className={cn(
                     'group flex items-center gap-3 rounded-xl px-3.5 py-2.5 transition-all duration-200 ease-spring',
                     active
@@ -171,7 +173,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           </div>
         </aside>
 
-        <div>{children}</div>
+        <div className="min-w-0">{children}</div>
       </section>
     </RequireAuth>
   );

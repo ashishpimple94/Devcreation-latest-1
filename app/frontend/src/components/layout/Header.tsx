@@ -65,6 +65,7 @@ export function Header() {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolledPastHero, setScrolledPastHero] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const count = useCartStore((s) => s.count);
@@ -74,6 +75,25 @@ export function Header() {
   const resetCart = useCartStore((s) => s.reset);
   const resetNotifications = useNotificationStore((s) => s.reset);
   const unread = useNotificationStore((s) => s.unread);
+
+  const isHomePage = pathname === '/';
+
+  useEffect(() => {
+    if (!isHomePage) {
+      setScrolledPastHero(true);
+      return;
+    }
+    const checkScroll = () => {
+      const threshold = window.innerWidth >= 1024 ? 500 : 380;
+      setScrolledPastHero(window.scrollY > threshold);
+    };
+
+    checkScroll();
+    window.addEventListener('scroll', checkScroll, { passive: true });
+    return () => window.removeEventListener('scroll', checkScroll);
+  }, [isHomePage]);
+
+  const isTransparent = isHomePage && !scrolledPastHero;
 
   const initials = user?.name
     ? user.name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()
@@ -119,7 +139,12 @@ export function Header() {
   return (
     <>
       <header
-        className="sticky top-0 z-[60] flex items-center justify-between gap-6 px-[var(--pad)] py-[10px] bg-transparent border-none shadow-none"
+        className={cn(
+          'sticky top-0 z-[60] flex items-center justify-between gap-6 px-[var(--pad)] py-[10px] transition-all duration-300 ease-spring',
+          isTransparent
+            ? 'bg-gradient-to-b from-black/60 via-black/25 to-transparent border-b border-transparent shadow-none'
+            : 'bg-paper/95 backdrop-blur-xl border-b border-gold/25 shadow-[0_8px_30px_-10px_rgba(44,24,16,.08)]',
+        )}
       >
         {/* Logo */}
         <Link href="/" prefetch aria-label="Dev Creation Home" className="flex flex-shrink-0 items-center leading-none">
@@ -149,7 +174,13 @@ export function Header() {
                 onClick={(e) => handleNavClick(e, link.href)}
                 className={cn(
                   'group relative whitespace-nowrap font-body text-[0.82rem] font-medium uppercase tracking-[0.1em] transition-colors',
-                  isActive ? 'text-ink font-semibold' : 'text-ink-3 hover:text-ink',
+                  isTransparent
+                    ? isActive
+                      ? 'text-white font-semibold drop-shadow-sm'
+                      : 'text-white/85 hover:text-white drop-shadow-sm'
+                    : isActive
+                      ? 'text-ink font-semibold'
+                      : 'text-ink-3 hover:text-ink',
                 )}
               >
                 {link.label}
@@ -171,13 +202,18 @@ export function Header() {
             href="/search"
             prefetch
             aria-label="Search"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-all duration-200 ease-spring hover:bg-gold/10 hover:text-gold-dk hover:scale-105 active:scale-95"
+            className={cn(
+              'flex h-9 w-9 items-center justify-center rounded-full transition-all duration-200 ease-spring active:scale-95',
+              isTransparent
+                ? 'text-white/90 hover:bg-white/15 hover:text-white hover:scale-105'
+                : 'text-ink-2 hover:bg-gold/10 hover:text-gold-dk hover:scale-105',
+            )}
           >
             <SearchIcon />
           </Link>
 
           {/* Notification Bell */}
-          {user && <NotificationBell unread={unread} />}
+          {user && <NotificationBell unread={unread} isTransparent={isTransparent} />}
 
           {/* Profile Avatar / Account Menu */}
           <div ref={menuRef} className="relative hidden sm:block">
@@ -207,7 +243,12 @@ export function Header() {
               <Link
                 href="/login"
                 aria-label="Sign in"
-                className="flex h-9 items-center gap-1.5 rounded-full border border-line/60 bg-surface px-3 font-util text-[0.68rem] uppercase tracking-wider text-ink-2 transition-all duration-200 ease-spring hover:border-gold/60 hover:bg-gold/5 hover:text-gold-dk hover:scale-105 active:scale-95"
+                className={cn(
+                  'flex h-9 items-center gap-1.5 rounded-full px-3 font-util text-[0.68rem] uppercase tracking-wider transition-all duration-200 ease-spring hover:scale-105 active:scale-95',
+                  isTransparent
+                    ? 'border border-white/35 bg-white/10 text-white backdrop-blur-md hover:border-gold hover:bg-white/20 hover:text-gold-lt'
+                    : 'border border-line/60 bg-surface text-ink-2 hover:border-gold/60 hover:bg-gold/5 hover:text-gold-dk',
+                )}
               >
                 <UserIcon />
                 <span>Sign in</span>
@@ -286,7 +327,12 @@ export function Header() {
           <button
             onClick={openCart}
             aria-label="Open cart"
-            className="relative flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-all duration-200 ease-spring hover:bg-gold/10 hover:text-gold-dk active:scale-90"
+            className={cn(
+              'relative flex h-9 w-9 items-center justify-center rounded-full transition-all duration-200 ease-spring active:scale-90',
+              isTransparent
+                ? 'text-white/90 hover:bg-white/15 hover:text-white'
+                : 'text-ink-2 hover:bg-gold/10 hover:text-gold-dk',
+            )}
           >
             <CartIcon />
             {count > 0 && (
@@ -305,9 +351,9 @@ export function Header() {
             aria-label="Open menu"
             className="relative flex flex-col gap-[5px] p-1.5 min-[861px]:hidden"
           >
-            <span className="h-0.5 w-6 rounded bg-ink transition-transform duration-200" />
-            <span className="h-0.5 w-4 self-end rounded bg-ink transition-all duration-200" />
-            <span className="h-0.5 w-6 rounded bg-ink transition-transform duration-200" />
+            <span className={cn('h-0.5 w-6 rounded transition-all duration-200', isTransparent ? 'bg-white' : 'bg-ink')} />
+            <span className={cn('h-0.5 w-4 self-end rounded transition-all duration-200', isTransparent ? 'bg-white' : 'bg-ink')} />
+            <span className={cn('h-0.5 w-6 rounded transition-all duration-200', isTransparent ? 'bg-white' : 'bg-ink')} />
           </button>
         </div>
       </header>

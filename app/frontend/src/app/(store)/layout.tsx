@@ -12,7 +12,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
     <>
       <ScrollProgress />
       <Header />
-      <main className="min-h-[60vh] overflow-hidden pb-20 sm:pb-0">
+      <main className="min-h-[60vh] overflow-x-clip pb-20 sm:pb-0">
         <PageTransition>{children}</PageTransition>
       </main>
       <Footer />

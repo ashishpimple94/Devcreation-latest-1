@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { ScrollAnimate } from '@/components/ScrollAnimate';
 import Link from 'next/link';
-import { cn } from '@/lib/utils';
+
 
 const PERKS = [
   {
@@ -55,92 +55,22 @@ const PERKS = [
 ];
 
 export function ExclusiveOffersSection() {
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-
   return (
-    <section className="relative overflow-hidden bg-deep px-[var(--pad)] py-14 text-white">
-      {/* Background ambient lighting */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-[10%] top-0 h-64 w-64 rounded-full bg-gold/10 blur-[80px]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-[10%] bottom-0 h-64 w-64 rounded-full bg-copper/10 blur-[80px]"
-      />
-
-      <div className="relative z-10 mx-auto max-w-shell">
-        {/* 4 Interactive Perk Columns */}
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {PERKS.map((perk, idx) => {
-            const isHovered = hoveredIdx === idx;
-
-            return (
-              <div
-                key={perk.title}
-                onMouseEnter={() => setHoveredIdx(idx)}
-                onMouseLeave={() => setHoveredIdx(null)}
-                className={cn(
-                  'group relative flex flex-col justify-between rounded-2xl border p-6 transition-all duration-300 ease-spring will-change-transform',
-                  isHovered
-                    ? 'border-gold/60 bg-white/[0.08] shadow-xl -translate-y-1.5'
-                    : 'border-white/10 bg-white/[0.03] hover:border-gold/30 hover:-translate-y-1',
-                )}
-              >
-                <div>
-                  <div className="mb-4 flex items-center justify-between">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-gold/30 bg-gold/10 text-gold-lt transition-transform duration-300 group-hover:scale-110 group-hover:bg-gold group-hover:text-deep">
-                      {perk.icon}
-                    </span>
-                    <span className="font-util text-[0.58rem] font-semibold uppercase tracking-wider text-amber-200">
-                      {perk.highlight}
-                    </span>
-                  </div>
-
-                  <h4 className="font-display-alt text-lg font-medium tracking-wide text-white transition-colors group-hover:text-gold-lt">
-                    {perk.title}
-                  </h4>
-
-                  <p className="mt-2 text-xs font-light leading-relaxed text-stone-300">
-                    {perk.description}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Brand Hallmark Callout */}
-        <div className="mt-12 flex flex-wrap items-center justify-between gap-6 border-t border-white/10 pt-8">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-gold/40 bg-gold/15 text-gold-lt font-display text-sm font-semibold">
-              DC
-            </span>
-            <div>
-              <div className="font-display text-base font-medium tracking-wide text-white">
-                Dev Creation
-              </div>
-              <p className="font-util text-[0.62rem] uppercase tracking-[0.2em] text-gold-lt/80">
-                Handcrafted with love, Scented with care.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4">
-            <Link
-              href="/categories/gift-sets"
-              className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-5 py-2.5 font-util text-xs uppercase tracking-wider text-gold-lt transition-all hover:bg-gold hover:text-deep hover:shadow-lg"
-            >
-              <span>Explore Gifting Sets</span>
-              <span>→</span>
-            </Link>
-            <Link
-              href="/products"
-              className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 font-util text-xs uppercase tracking-wider text-white transition-all hover:border-white hover:bg-white/10"
-            >
-              <span>Shop All Products</span>
-            </Link>
-          </div>
+    <section className="dc-perks dc-section" aria-labelledby="dc-perks-heading">
+      <div className="dc-shell">
+        <ScrollAnimate direction="up" className="dc-perks-heading">
+          <h2 id="dc-perks-heading">Thoughtfully crafted.<br /> Beautifully gifted.</h2>
+          <Link href="/categories/gift-sets" className="dc-light-link">Explore gifting sets <span aria-hidden="true">&#8599;</span></Link>
+        </ScrollAnimate>
+        <div className="dc-perks-grid">
+          {PERKS.map((perk, idx) => (
+            <ScrollAnimate key={perk.title} direction="up" delay={idx * 80} className="dc-perk">
+              <span className="dc-perk-icon" aria-hidden="true">{perk.icon}</span>
+              <span className="dc-eyebrow">{perk.highlight}</span>
+              <h3>{perk.title}</h3>
+              <p>{perk.description}</p>
+            </ScrollAnimate>
+          ))}
         </div>
       </div>
     </section>

@@ -125,7 +125,7 @@ export function HeroSection() {
   };
 
   return (
-    <section className="relative overflow-hidden bg-paper">
+    <section className="relative overflow-hidden bg-paper -mt-[84px] max-[860px]:-mt-[72px]">
       {/* ========================================================= */}
       {/* 1. FULL-WIDTH HERO CAROUSEL                               */}
       {/* ========================================================= */}
@@ -137,7 +137,7 @@ export function HeroSection() {
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        <div className="relative h-[560px] sm:h-[640px] lg:h-[720px] xl:h-[780px] w-full overflow-hidden">
+        <div className="relative h-[600px] sm:h-[680px] lg:h-[760px] xl:h-[820px] w-full overflow-hidden">
 
           {/* Slides Loop */}
           {CAROUSEL_SLIDES.map((slide, index) => {
@@ -175,7 +175,7 @@ export function HeroSection() {
 
                 {/* Floating Top Badge */}
                 {slide.badge && (
-                  <div className="absolute top-6 sm:top-8 left-6 sm:left-12 lg:left-16 z-20">
+                  <div className="absolute top-24 sm:top-28 left-6 sm:left-12 lg:left-16 z-20">
                     <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-deep/85 px-4 py-1.5 font-util text-[0.62rem] sm:text-xs font-semibold uppercase tracking-[0.2em] text-gold-lt shadow-lg backdrop-blur-md">
                       <span className="h-2 w-2 rounded-full bg-gold animate-pulse" />
                       {slide.badge}
@@ -184,7 +184,7 @@ export function HeroSection() {
                 )}
 
                 {/* Slide Number Counter (e.g. 01 / 03) */}
-                <div className="absolute top-6 sm:top-8 right-6 sm:right-12 lg:right-16 z-20">
+                <div className="absolute top-24 sm:top-28 right-6 sm:right-12 lg:right-16 z-20">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-deep/80 px-3.5 py-1.5 font-util text-[0.7rem] tracking-widest text-white/90 backdrop-blur-md">
                     <span className="font-bold text-gold">0{index + 1}</span>
                     <span className="text-white/40">/</span>
@@ -197,7 +197,7 @@ export function HeroSection() {
                   className="relative z-20 flex h-full flex-col items-center justify-center px-6 sm:px-12 text-center text-white"
                   style={{ opacity: 1 - scrollProgress * 1.6, transform: `translateY(${scrollProgress * 70}px)`, willChange: 'transform, opacity' }}
                 >
-                  <div className="max-w-4xl pt-8 pb-12">
+                  <div className="max-w-4xl pt-20 sm:pt-24 pb-12">
                     {/* Eyebrow with Animated Glass Pill & Glowing Accent */}
                     {slide.eyebrow && (
                     <div className="overflow-hidden pb-1">

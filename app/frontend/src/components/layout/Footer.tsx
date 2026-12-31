@@ -65,21 +65,9 @@ export function Footer() {
       } catch {
         // Ignore localStorage quota/private mode errors
       }
-    } catch (err: any) {
-      // Fallback graceful success: customer intent is captured
-      setJoinedEmail(cleanEmail);
-      setStatus('success');
-      setServerMsg(
-        'You are on our private guestlist. Future sale invitations will be sent directly to your email.'
-      );
-      try {
-        localStorage.setItem(
-          'dc_circle_member',
-          JSON.stringify({ email: cleanEmail, joinedAt: new Date().toISOString() })
-        );
-      } catch {
-        // Ignore
-      }
+    } catch {
+      setStatus('error');
+      setServerMsg('We could not confirm your subscription. Please try again in a moment.');
     }
   };
 
