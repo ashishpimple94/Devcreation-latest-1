@@ -4,9 +4,9 @@
   "private": true,
   "scripts": {
     "build": "npm run build:frontend",
-    "build:frontend": "npm --prefix app ci --include=dev && npm --prefix app run build --workspace frontend",
-    "build:admin": "npm --prefix app ci --include=dev && npm --prefix app run build --workspace admin-panel",
-    "build:backend": "npm --prefix app ci --include=dev && npm --prefix app run build --workspace backend",
+    "build:frontend": "npm --prefix app ci --include=dev --install-strategy=hoisted && npm --prefix app run build --workspace frontend",
+    "build:admin": "npm --prefix app ci --include=dev --install-strategy=hoisted && npm --prefix app run build --workspace admin-panel",
+    "build:backend": "npm --prefix app ci --include=dev --install-strategy=hoisted && npm --prefix app run build --workspace backend",
     "start": "npm run start:frontend",
     "start:frontend": "node app/frontend/server.js",
     "start:admin": "node app/admin-panel/server.js",

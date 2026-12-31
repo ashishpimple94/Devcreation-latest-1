@@ -47,6 +47,7 @@ Add the existing public API URL to both apps in hPanel before building:
 ```dotenv
 NEXT_PUBLIC_API_URL=https://lightseagreen-donkey-692988.hostingersite.com/api
 NEXT_PUBLIC_SOCKET_URL=https://lightseagreen-donkey-692988.hostingersite.com
+NODE_ENV=production
 ```
 
 For the admin panel also add:
@@ -56,6 +57,8 @@ NEXT_PUBLIC_STOREFRONT_URL=https://devcreation24.in
 ```
 
 The API URLs are copied from the project's existing production configuration; verify that the existing backend is healthy before switching either live domain. `NEXT_PUBLIC_*` values are public and are embedded at build time. Do not add database credentials or JWT secrets to the frontend/admin environment. Keep the backend CORS allowlist configured for both HTTPS domains (and any existing necessary origins).
+
+If prerendering reports `Cannot read properties of null (reading 'useContext')` or a `next/document` Html error with both development and production Next.js runtimes in the stack, use the repository's `npm run build` (or `npm run build:admin` at the repository root), not a raw `next build` command. The build entrypoints force `NODE_ENV=production` and verify that Next.js and React DOM resolve the same pinned React 18.3.1 installation. The root deployment commands use a clean, hoisted npm workspace install from the committed lockfile. Remove any hPanel `NODE_ENV=development` setting. The build log should print `[build] NODE_ENV=production` and the resolved React versions before running Next.js.
 
 ## Hostinger setup
 
