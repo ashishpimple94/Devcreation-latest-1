@@ -1,3 +1,4 @@
+import { getMailerStatus } from '@/config/mailer';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import express from 'express';
@@ -83,10 +84,10 @@ export function createApp() {
 
   // Direct health check endpoints (bypass rate limiter for uptime monitoring & frontend checks)
   app.get('/health', (_req, res) => {
-    res.json({ success: true, message: 'OK', data: { uptime: process.uptime() } });
+    res.json({ success: true, message: 'OK', data: { uptime: process.uptime(), smtpHost: env.SMTP_HOST, smtpPort: env.SMTP_PORT, smtpConnection: getMailerStatus() } });
   });
   app.get(`${env.API_PREFIX}/health`, (_req, res) => {
-    res.json({ success: true, message: 'OK', data: { uptime: process.uptime() } });
+    res.json({ success: true, message: 'OK', data: { uptime: process.uptime(), smtpHost: env.SMTP_HOST, smtpPort: env.SMTP_PORT, smtpConnection: getMailerStatus() } });
   });
 
   app.use(env.API_PREFIX, apiLimiter, routes);
@@ -96,3 +97,4 @@ export function createApp() {
 
   return app;
 }
+
