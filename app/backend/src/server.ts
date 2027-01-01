@@ -16,12 +16,9 @@ async function bootstrap() {
     logger.warn('Failed to seed default gift cards', { err: (err as Error).message });
   });
 
-  // Redis is optional — the app runs in a degraded (single-instance) mode if
+  // Redis is optional - the app runs in a degraded (single-instance) mode if
   // it cannot be reached, so this never throws.
   await connectRedis();
-
-  // Verify email transport (logs whether SMTP is configured or in log mode).
-  await verifyMailer();
 
   // Build rate limiters now that Redis availability is known (avoids creating
   // them inside a request handler).
@@ -36,6 +33,8 @@ async function bootstrap() {
 
   httpServer.listen(env.PORT, () => {
     logger.info(`API listening on http://localhost:${env.PORT}${env.API_PREFIX}`);
+    // SMTP verification must not block the HTTP listener on managed hosting.
+    void verifyMailer().catch((err) => logger.warn('SMTP startup check failed', { err: (err as Error).message }));
   });
 
   const shutdown = async (signal: string) => {
@@ -56,3 +55,4 @@ bootstrap().catch((err) => {
   logger.error('Fatal startup error', { err: (err as Error).message, stack: (err as Error).stack });
   process.exit(1);
 });
+
