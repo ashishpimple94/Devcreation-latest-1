@@ -74,6 +74,7 @@ export interface MailAttachment {
   filename: string;
   content: Buffer;
   contentType?: string;
+  cid?: string;
 }
 
 export interface SendMailInput {

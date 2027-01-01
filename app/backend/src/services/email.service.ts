@@ -5,6 +5,7 @@ import { env } from '@/config/env';
 import { mailQueue } from '@/services/mailQueue.service';
 import { logger } from '@/utils/logger';
 import { generateInvoicePdf } from '@/utils/invoice';
+import { prepareOrderEmailImages } from '@/emails/orderImages';
 import {
   orderConfirmationEmail,
   adminNewOrderEmail,
@@ -50,6 +51,7 @@ export const emailService = {
   async sendOrderPlaced(order: IOrder): Promise<void> {
     const customer = await resolveCustomer(order);
     const name = customer?.name ?? order.shippingAddress.fullName;
+    const media = await prepareOrderEmailImages(order);
 
     // 1. Customer Confirmation Email
     if (customer?.email && isDeliverableEmail(customer.email)) {
@@ -61,7 +63,7 @@ export const emailService = {
         logger.warn('Invoice generation warning', { orderId: order._id.toString(), err: (err as Error).message });
       }
 
-      const tpl = orderConfirmationEmail(order, name);
+      const tpl = orderConfirmationEmail(order, name, media.images);
       mailQueue.enqueue({
         dedupKey: `order_placed_cust_${order._id.toString()}`,
         to: customer.email,
@@ -69,9 +71,7 @@ export const emailService = {
         html: tpl.html,
         text: tpl.text,
         priority: 'high',
-        attachments: invoice
-          ? [{ filename: `invoice-${order.orderNumber}.pdf`, content: invoice, contentType: 'application/pdf' }]
-          : undefined,
+        attachments: [...media.attachments, ...(invoice ? [{ filename: `invoice-${order.orderNumber}.pdf`, content: invoice, contentType: 'application/pdf' }] : [])],
       });
     } else {
       logger.info(`[EMAIL-SERVICE] ℹ️ Customer has no external email registered (${customer?.email || 'none'}), skipping customer invoice email`);
@@ -83,13 +83,14 @@ export const emailService = {
       adminEmail = 'support@devcreation24.in';
     }
     if (adminEmail) {
-      const adminTpl = adminNewOrderEmail(order, name);
+      const adminTpl = adminNewOrderEmail(order, name, media.images);
       mailQueue.enqueue({
         dedupKey: `order_placed_admin_${order._id.toString()}`,
         to: adminEmail,
         subject: adminTpl.subject,
         html: adminTpl.html,
         text: adminTpl.text,
+        attachments: media.attachments,
         priority: 'normal',
       });
     }
@@ -105,8 +106,10 @@ export const emailService = {
       return;
     }
 
-    const tpl = orderStatusEmail(order, customer.name, status, note);
+    const media = await prepareOrderEmailImages(order);
+    const tpl = orderStatusEmail(order, customer.name, status, note, media.images);
     mailQueue.enqueue({
+      attachments: media.attachments,
       dedupKey: `order_status_${order._id.toString()}_${status}`,
       to: customer.email,
       subject: tpl.subject,

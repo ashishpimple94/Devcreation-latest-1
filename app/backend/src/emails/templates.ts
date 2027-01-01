@@ -1,4 +1,5 @@
 import { env } from '@/config/env';
+import { resolveEmailImage } from '@/emails/orderImages';
 import type { IOrder, IOrderItem } from '@/models/Order';
 import type { OrderStatus } from '@/constants';
 
@@ -25,18 +26,6 @@ const C = {
   lineSoft: '#F6F1EA',
 };
 
-function resolveItemImg(url?: string | null): string {
-  if (!url || typeof url !== 'string' || !url.trim()) {
-    return `${env.STORE_URL}/assets/Logos/Logo2.png`;
-  }
-  const trimmed = url.trim();
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
-  if (trimmed.startsWith('/assets/')) return `${env.STORE_URL}${trimmed}`;
-  if (trimmed.startsWith('assets/')) return `${env.STORE_URL}/${trimmed}`;
-  if (trimmed.startsWith('/uploads/')) return `${env.PUBLIC_ASSET_BASE}${trimmed}`;
-  if (trimmed.startsWith('uploads/')) return `${env.PUBLIC_ASSET_BASE}/${trimmed}`;
-  return `${env.STORE_URL}/assets/Logos/Logo2.png`;
-}
 
 /** Shared responsive email shell matching the website styling and fonts */
 function layout(bodyHtml: string, previewText = ''): string {
@@ -203,44 +192,36 @@ function button(label: string, href: string): string {
 }
 
 /** Product items table matching OrderDetailClient.tsx card */
-function renderItemsCard(items: IOrderItem[]): string {
-  const rows = items
-    .map(
-      (item) => `
-      <tr style="border-bottom:1px solid ${C.lineSoft};">
-        <td style="padding:14px 6px;vertical-align:middle;width:52px;">
-          <div style="width:50px;height:50px;background-color:${C.surface2};border:1px solid ${C.line};border-radius:8px;overflow:hidden;text-align:center;">
-            <img src="${resolveItemImg(item.image)}" alt="${esc(item.name)}" width="50" height="50" style="width:50px;height:50px;object-fit:cover;display:block;" />
-          </div>
+function renderItemsCard(items: IOrderItem[], imageSources?: string[]): string {
+  const rows = items.map((item, index) => {
+    const src = imageSources?.[index] ?? resolveEmailImage(item.image);
+    return `
+      <tr>
+        <td width="88" valign="middle" style="width:88px;padding:16px 6px 16px 0;border-bottom:1px solid ${C.line};">
+          ${src ? `<img src="${esc(src)}" alt="${esc(item.name)}" width="80" height="80" style="width:80px;height:80px;object-fit:contain;display:block;background-color:${C.surface2};border:1px solid ${C.line};border-radius:8px;" />` : `<table role="presentation" width="80" height="80" cellpadding="0" cellspacing="0"><tr><td align="center" style="background-color:${C.surface2};color:${C.ink3};font:11px Arial,sans-serif;border-radius:8px;">Photo unavailable</td></tr></table>`}
         </td>
-        <td style="padding:14px 10px;vertical-align:middle;">
-          <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:17px;font-weight:600;color:${C.ink};line-height:1.2;">
-            ${esc(item.name)}
-          </div>
-          <div style="font-size:12px;color:${C.ink3};margin-top:2px;">
-            ${item.variantName ? `${esc(item.variantName)} &middot; ` : ''}Qty ${item.quantity}
-          </div>
+        <td valign="middle" style="padding:16px 8px;border-bottom:1px solid ${C.line};font-family:Arial,sans-serif;">
+          <div style="font-size:15px;font-weight:bold;color:${C.ink};line-height:1.4;">${esc(item.name)}</div>
+          ${item.variantName ? `<div style="font-size:12px;color:${C.ink3};line-height:1.5;">${esc(item.variantName)}</div>` : ''}
+          <div style="font-size:12px;color:${C.ink3};line-height:1.6;">Qty: ${item.quantity} &times; ${rupee(item.price)}</div>
+          ${item.sku ? `<div style="font-size:11px;color:${C.ink3};">SKU: ${esc(item.sku)}</div>` : ''}
         </td>
-        <td align="right" style="padding:14px 6px;vertical-align:middle;font-size:14px;font-weight:600;color:${C.ink};white-space:nowrap;font-variant-numeric:tabular-nums;">
+        <td align="right" valign="middle" style="padding:16px 0 16px 4px;border-bottom:1px solid ${C.line};font: bold 15px Arial,sans-serif;color:${C.ink};white-space:nowrap;">
           ${rupee(item.price * item.quantity)}
         </td>
-      </tr>`,
-    )
-    .join('');
-
+      </tr>`;
+  }).join('');
   return `
-  <div style="background-color:${C.surface};border:1px solid ${C.line};border-radius:10px;padding:18px 20px;margin-bottom:20px;">
-    <div style="font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;font-weight:600;letter-spacing:0.22em;text-transform:uppercase;color:${C.copper};margin-bottom:8px;">
-      ITEMS
-    </div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
-      ${rows}
-    </table>
-  </div>`;
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${C.line};border-radius:10px;margin-bottom:20px;">
+    <tr><td style="padding:14px 16px;background-color:${C.surface2};font:bold 15px Arial,sans-serif;color:${C.ink};">Order items (${items.length})</td></tr>
+    <tr><td style="padding:0 16px 5px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${rows}</table>
+    </td></tr>
+  </table>`;
 }
 
 /** Customer order-confirmation email matching storefront order detail */
-export function orderConfirmationEmail(order: IOrder, customerName: string) {
+export function orderConfirmationEmail(order: IOrder, customerName: string, imageSources?: string[]) {
   const a = order.shippingAddress;
   const isFreeShip = !order.shippingFee || order.shippingFee === 0;
   const formattedDate = new Date(order.placedAt || order.createdAt).toLocaleString('en-IN', {
@@ -274,7 +255,7 @@ export function orderConfirmationEmail(order: IOrder, customerName: string) {
     ${renderTimeline(order.status)}
 
     <!-- Main Grid: Items Card & Financials -->
-    ${renderItemsCard(order.items)}
+    ${renderItemsCard(order.items, imageSources)}
 
     <!-- Order Financials Card -->
     <div style="background-color:${C.surface2};border:1px solid ${C.line};border-radius:10px;padding:16px 20px;margin-bottom:20px;">
@@ -356,7 +337,7 @@ export function orderConfirmationEmail(order: IOrder, customerName: string) {
 }
 
 /** Admin notification email matching storefront */
-export function adminNewOrderEmail(order: IOrder, customerName: string) {
+export function adminNewOrderEmail(order: IOrder, customerName: string, imageSources?: string[]) {
   const a = order.shippingAddress;
   const body = `
     <div style="margin-bottom:16px;">
@@ -380,7 +361,7 @@ export function adminNewOrderEmail(order: IOrder, customerName: string) {
       </table>
     </div>
 
-    ${renderItemsCard(order.items)}
+    ${renderItemsCard(order.items, imageSources)}
 
     <div style="text-align:center;margin-top:20px;">
       ${button('Open in Admin Panel', `https://login.devcreation24.in/orders`)}
@@ -431,7 +412,7 @@ function parseTrackingFromNote(note?: string): { carrier?: string; trackingNumbe
 }
 
 /** Stage 2: Confirmed Email */
-export function orderConfirmedEmail(order: IOrder, customerName: string, note?: string) {
+export function orderConfirmedEmail(order: IOrder, customerName: string, note?: string, imageSources?: string[]) {
   const body = `
     <div style="margin-bottom:20px;text-align:center;">
       <div style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${C.copper};margin-bottom:6px;">
@@ -452,7 +433,7 @@ export function orderConfirmedEmail(order: IOrder, customerName: string, note?: 
       <strong style="color:${C.ink};">Note from Concierge:</strong> ${esc(note)}
     </div>` : ''}
 
-    ${renderItemsCard(order.items)}
+    ${renderItemsCard(order.items, imageSources)}
 
     <div style="text-align:center;margin-top:24px;">
       ${button('View Order Status', `${env.STORE_URL}/account/orders/${order._id}`)}
@@ -467,7 +448,7 @@ export function orderConfirmedEmail(order: IOrder, customerName: string, note?: 
 }
 
 /** Stage 3: Packing Email (Processing) */
-export function orderPackingEmail(order: IOrder, customerName: string, note?: string) {
+export function orderPackingEmail(order: IOrder, customerName: string, note?: string, imageSources?: string[]) {
   const body = `
     <div style="margin-bottom:20px;text-align:center;">
       <div style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${C.copper};margin-bottom:6px;">
@@ -499,7 +480,7 @@ export function orderPackingEmail(order: IOrder, customerName: string, note?: st
       <strong style="color:${C.ink};">Note from Studio:</strong> ${esc(note)}
     </div>` : ''}
 
-    ${renderItemsCard(order.items)}
+    ${renderItemsCard(order.items, imageSources)}
 
     <div style="text-align:center;margin-top:24px;">
       ${button('Track Fulfillment', `${env.STORE_URL}/account/orders/${order._id}`)}
@@ -514,7 +495,7 @@ export function orderPackingEmail(order: IOrder, customerName: string, note?: st
 }
 
 /** Stage 4: Shipped Email with Tracking */
-export function orderShippedEmail(order: IOrder, customerName: string, note?: string) {
+export function orderShippedEmail(order: IOrder, customerName: string, note?: string, imageSources?: string[]) {
   const tracking = parseTrackingFromNote(note);
   const a = order.shippingAddress;
   const trackHref = tracking.trackingUrl || `${env.STORE_URL}/account/orders/${order._id}`;
@@ -571,7 +552,7 @@ export function orderShippedEmail(order: IOrder, customerName: string, note?: st
       ${button('Track Your Parcel', trackHref)}
     </div>
 
-    ${renderItemsCard(order.items)}
+    ${renderItemsCard(order.items, imageSources)}
   `;
 
   return {
@@ -582,7 +563,7 @@ export function orderShippedEmail(order: IOrder, customerName: string, note?: st
 }
 
 /** Stage 5: Delivered Email */
-export function orderDeliveredEmail(order: IOrder, customerName: string, note?: string) {
+export function orderDeliveredEmail(order: IOrder, customerName: string, note?: string, imageSources?: string[]) {
   const body = `
     <div style="margin-bottom:20px;text-align:center;">
       <div style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${C.copper};margin-bottom:6px;">
@@ -615,7 +596,7 @@ export function orderDeliveredEmail(order: IOrder, customerName: string, note?: 
       <strong style="color:${C.ink};">Delivery Note:</strong> ${esc(note)}
     </div>` : ''}
 
-    ${renderItemsCard(order.items)}
+    ${renderItemsCard(order.items, imageSources)}
 
     <div style="text-align:center;margin-top:24px;">
       ${button('Leave a Review & View Order', `${env.STORE_URL}/account/orders/${order._id}`)}
@@ -663,20 +644,20 @@ export function orderCancelledEmail(order: IOrder, customerName: string, note?: 
 }
 
 /** Unified status email dispatcher routing to the bespoke stage template */
-export function orderStatusEmail(order: IOrder, customerName: string, status: OrderStatus, note?: string) {
+export function orderStatusEmail(order: IOrder, customerName: string, status: OrderStatus, note?: string, imageSources?: string[]) {
   switch (status) {
     case 'confirmed':
-      return orderConfirmedEmail(order, customerName, note);
+      return orderConfirmedEmail(order, customerName, note, imageSources);
     case 'processing':
-      return orderPackingEmail(order, customerName, note);
+      return orderPackingEmail(order, customerName, note, imageSources);
     case 'shipped':
-      return orderShippedEmail(order, customerName, note);
+      return orderShippedEmail(order, customerName, note, imageSources);
     case 'delivered':
-      return orderDeliveredEmail(order, customerName, note);
+      return orderDeliveredEmail(order, customerName, note, imageSources);
     case 'cancelled':
       return orderCancelledEmail(order, customerName, note);
     default:
-      return orderConfirmedEmail(order, customerName, note);
+      return orderConfirmedEmail(order, customerName, note, imageSources);
   }
 }
 
