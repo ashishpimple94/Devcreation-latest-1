@@ -10,7 +10,9 @@
     "start": "node dist/server.js",
     "seed": "tsx src/seed/seed.ts || node dist/seed/seed.js",
     "seed:prod": "node dist/seed/seed.js",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "smtp:check": "tsx scripts/test_smtp.ts",
+    "smtp:send": "tsx scripts/test_smtp_send.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

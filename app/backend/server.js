@@ -6,6 +6,7 @@
  */
 
 try {
+  require('dotenv').config({ path: require('node:path').join(__dirname, '.env') });
   require('./dist/server.js');
 } catch (err) {
   if (err.code === 'MODULE_NOT_FOUND') {

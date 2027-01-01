@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { authenticate, authorize } from '@/middleware/auth';
+import { ROLES } from '@/constants';
 import authRoutes from '@/routes/auth.routes';
 import userRoutes from '@/routes/user.routes';
 import productRoutes from '@/routes/product.routes';
@@ -10,7 +12,7 @@ import adminRoutes from '@/routes/admin.routes';
 import giftCardRoutes from '@/routes/giftCard.routes';
 import newsletterRoutes from '@/routes/newsletter.routes';
 
-import { sendMailWithDetails } from '@/config/mailer';
+import { getMailerStatus, sendMailWithDetails } from '@/config/mailer';
 import { env } from '@/config/env';
 
 const router = Router();
@@ -22,6 +24,7 @@ router.get('/health', (_req, res) => {
     data: {
       uptime: process.uptime(),
       smtpHost: env.SMTP_HOST,
+      smtpConnection: getMailerStatus(),
       smtpPort: env.SMTP_PORT,
       smtpUser: env.SMTP_USER,
       emailFrom: env.EMAIL_FROM,
@@ -29,7 +32,7 @@ router.get('/health', (_req, res) => {
   });
 });
 
-router.get('/test-email', async (req, res) => {
+router.post('/test-email', authenticate, authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN), async (req, res) => {
   const to = (req.query.to as string) || env.ADMIN_NOTIFY_EMAIL || 'support@devcreation24.in';
   try {
     const result = await sendMailWithDetails({

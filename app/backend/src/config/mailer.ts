@@ -1,61 +1,73 @@
-import nodemailer, { type Transporter } from 'nodemailer';
+import nodemailer from 'nodemailer';
 import { env } from '@/config/env';
 import { logger } from '@/utils/logger';
 
-/**
- * Hostinger SMTP configuration with automatic port 465 -> port 587 fallback.
- * Hostinger SMTP uses:
- *   - Primary: smtp.hostinger.com:465 (SSL)
- *   - Fallback: smtp.hostinger.com:587 (TLS / STARTTLS)
- */
-const host = env.SMTP_HOST || 'smtp.hostinger.com';
-const user = env.SMTP_USER || 'support@devcreation24.in';
-const pass = env.SMTP_PASS || 'Devcreation@7007';
+const host = env.SMTP_HOST.trim();
+const user = env.SMTP_USER.trim();
+// Google displays app passwords in groups separated by spaces.
+const pass = host.toLowerCase() === 'smtp.gmail.com'
+  ? env.SMTP_PASS.replace(/\s/g, '')
+  : env.SMTP_PASS;
+const configured = Boolean(host && user && pass);
+const primaryPort = env.SMTP_PORT;
+const fallbackPort = primaryPort === 465 ? 587 : 465;
+const ports = [primaryPort, ...(primaryPort === 465 || primaryPort === 587 ? [fallbackPort] : [])];
 
-function createTransportForPort(targetPort: number, isSecure: boolean): Transporter {
+function createTransport(port: number) {
+  const secure = port === 465 || (port !== 587 && env.SMTP_SECURE);
   return nodemailer.createTransport({
-    host,
-    port: targetPort,
-    secure: isSecure,
+    host, port, secure, requireTLS: !secure,
     auth: { user, pass },
-    tls: {
-      rejectUnauthorized: false,
-    },
-    // Prevent indefinite hanging if Hostinger firewall blocks outgoing port
     connectionTimeout: 10000,
     greetingTimeout: 10000,
     socketTimeout: 15000,
   });
 }
 
-// Primary transport: Port 587 STARTTLS (confirmed working)
-let primaryTransporter: Transporter = createTransportForPort(
-  Number(env.SMTP_PORT) || 587,
-  (Number(env.SMTP_PORT) || 587) === 465,
-);
+let workingPort: number | undefined;
+let status: 'not_configured' | 'pending' | 'connected' | 'failed' = configured ? 'pending' : 'not_configured';
+let lastErrorCode: string | undefined;
 
-// Fallback transport: Port 465 SSL
-let fallbackTransporter: Transporter = createTransportForPort(465, true);
+function errorDetails(error: unknown) {
+  const err = error as { message?: string; code?: string; responseCode?: number };
+  const message = err?.message || String(error);
+  return {
+    code: err?.code || 'SMTP_ERROR',
+    responseCode: err?.responseCode,
+    message: pass ? message.split(pass).join('[redacted]') : message,
+  };
+}
 
-/** Verifies the SMTP connection at startup. */
+export function getMailerStatus() {
+  return { status, port: workingPort, errorCode: lastErrorCode };
+}
+
 export async function verifyMailer(): Promise<void> {
-  try {
-    await primaryTransporter.verify();
-    logger.info('SMTP primary transport (port 587) verified and ready');
-  } catch (err1) {
-    logger.warn('SMTP port 587 verification failed, testing port 465 fallback...', {
-      err: (err1 as Error).message,
-    });
+  if (!configured) {
+    logger.warn('SMTP not configured: set SMTP_HOST, SMTP_USER and SMTP_PASS');
+    return;
+  }
+  for (const port of ports) {
+    const transport = createTransport(port);
     try {
-      await fallbackTransporter.verify();
-      logger.info('SMTP fallback transport (port 465) verified and ready');
-    } catch (err2) {
-      logger.error('SMTP verification failed on both ports 587 and 465', {
-        err587: (err1 as Error).message,
-        err465: (err2 as Error).message,
-      });
+      await transport.verify();
+      workingPort = port;
+      status = 'connected';
+      lastErrorCode = undefined;
+      logger.info('SMTP authentication successful', { host, port });
+      return;
+    } catch (error) {
+      const details = errorDetails(error);
+      lastErrorCode = details.code;
+      logger.warn('SMTP verification failed', { host, port, ...details });
+      // Invalid credentials will not be fixed by switching ports.
+      if (details.code === 'EAUTH') break;
+    } finally {
+      transport.close();
     }
   }
+  status = 'failed';
+  workingPort = undefined;
 }
 
 export interface MailAttachment {
@@ -81,76 +93,43 @@ export interface SendMailResult {
 }
 
 export function resolveFromAddress(): string {
-  const configured = (env.EMAIL_FROM || '').trim();
-  // Reject dummy placeholder/example domains that trigger Hostinger 450 4.1.8 Sender address rejected
-  if (!configured || configured.includes('.example') || configured.includes('localhost') || !configured.includes('@')) {
-    return `"Dev Creation" <${env.SMTP_USER || 'support@devcreation24.in'}>`;
+  const from = env.EMAIL_FROM.trim();
+  // Gmail requires the authenticated address or a configured Gmail alias.
+  if (!from || !from.includes('@') || from.includes('.example') || from.includes('localhost')) {
+    return `"Dev Creation" <${user}>`;
   }
-  return configured;
+  return from;
 }
 
-/** Sends an email with automatic fallback between port 465 and port 587. */
 export async function sendMailWithDetails(input: SendMailInput): Promise<SendMailResult> {
-  const fromAddress = resolveFromAddress();
-
-  // Try Primary (Port 465)
-  try {
-    const info = await primaryTransporter.sendMail({
-      from: fromAddress,
-      to: input.to,
-      subject: input.subject,
-      html: input.html,
-      text: input.text,
-      attachments: input.attachments,
-    });
-    logger.info('Email sent successfully via primary transport (465)', {
-      to: input.to,
-      subject: input.subject,
-      messageId: info?.messageId,
-    });
-    return { success: true, messageId: info?.messageId, portUsed: Number(env.SMTP_PORT) || 465 };
-  } catch (primaryErr: any) {
-    logger.warn('Email send failed on primary port 465, attempting port 587 fallback...', {
-      to: input.to,
-      subject: input.subject,
-      err: primaryErr?.message,
-      code: primaryErr?.code,
-    });
-
-    // Try Fallback (Port 587)
+  if (!configured) return { success: false, code: 'SMTP_NOT_CONFIGURED', error: 'Set SMTP_HOST, SMTP_USER and SMTP_PASS' };
+  const orderedPorts = workingPort ? [workingPort, ...ports.filter(port => port !== workingPort)] : ports;
+  let failure: SendMailResult = { success: false, code: 'SMTP_ERROR' };
+  for (const port of orderedPorts) {
+    const transport = createTransport(port);
     try {
-      const info = await fallbackTransporter.sendMail({
-        from: fromAddress,
-        to: input.to,
-        subject: input.subject,
-        html: input.html,
-        text: input.text,
-        attachments: input.attachments,
-      });
-      logger.info('Email sent successfully via fallback transport (587)', {
-        to: input.to,
-        subject: input.subject,
-        messageId: info?.messageId,
-      });
-      return { success: true, messageId: info?.messageId, portUsed: 587 };
-    } catch (fallbackErr: any) {
-      logger.error('Email send failed on both primary and fallback transports', {
-        to: input.to,
-        subject: input.subject,
-        primaryError: primaryErr?.message,
-        fallbackError: fallbackErr?.message,
-      });
-      return {
-        success: false,
-        error: `Primary (465): ${primaryErr?.message} | Fallback (587): ${fallbackErr?.message}`,
-        code: fallbackErr?.code || primaryErr?.code,
-      };
+      const info = await transport.sendMail({ ...input, from: resolveFromAddress() });
+      workingPort = port;
+      status = 'connected';
+      lastErrorCode = undefined;
+      logger.info('Email accepted by SMTP server', { port, messageId: info.messageId });
+      return { success: true, messageId: info.messageId, portUsed: port };
+    } catch (error) {
+      const details = errorDetails(error);
+      lastErrorCode = details.code;
+      failure = { success: false, code: details.code, error: details.message };
+      logger.warn('SMTP delivery failed', { port, ...details });
+      // Only fail over for connection or greeting errors. Do not resend a message
+      // after an ambiguous delivery failure or authentication/envelope rejection.
+      if (!['ECONNECTION', 'EDNS', 'ETIMEDOUT', 'ESOCKET'].includes(details.code)
+        || (error as { command?: string })?.command !== 'CONN') break;
+    } finally {
+      transport.close();
     }
   }
+  return failure;
 }
 
-/** Sends an email. Resolves to true on success, false on failure. */
 export async function sendMail(input: SendMailInput): Promise<boolean> {
-  const res = await sendMailWithDetails(input);
-  return res.success;
+  return (await sendMailWithDetails(input)).success;
 }

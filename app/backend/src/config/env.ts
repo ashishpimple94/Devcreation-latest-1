@@ -46,15 +46,15 @@ const schema = z.object({
   RATE_LIMIT_MAX: z.coerce.number().default(300),
 
   // ── Email (SMTP Hostinger) ──────────────────────────
-  SMTP_HOST: z.string().default('smtp.hostinger.com'),
-  SMTP_PORT: z.coerce.number().default(465),
+  SMTP_HOST: z.string().default(''),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
   SMTP_SECURE: z
     .union([z.boolean(), z.enum(['true', 'false', '1', '0'])])
-    .default('true')
+    .default('false')
     .transform((v) => v === true || v === 'true' || v === '1'),
-  SMTP_USER: z.string().default('support@devcreation24.in'),
-  SMTP_PASS: z.string().default('Devcreation@7007'),
-  EMAIL_FROM: z.string().default('Dev Creation <support@devcreation24.in>'),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASS: z.string().default(''),
+  EMAIL_FROM: z.string().default(''),
   ADMIN_NOTIFY_EMAIL: z.string().default('support@devcreation24.in'),
   STORE_URL: z.string().default('https://devcreation24.in'),
 
